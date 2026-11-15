@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>นักสืบเว็บไซต์ ป.6 — ห้องทดลองประเมินความน่าเชื่อถือของเว็บไซต์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-badge" aria-hidden="true">🕵️</div>
+        <div>
+          <h1 class="brand-title">นักสืบเว็บไซต์รุ่นจิ๋ว (ป.6)</h1>
+          <p class="brand-subtitle">ฝึกสำรวจเว็บจริง วิเคราะห์ความน่าเชื่อถือ 5 จุดสำคัญ รู้เท่าทันโลกออนไลน์</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div id="db-status-pill" class="db-status-pill local" title="สถานะการจัดเก็บข้อมูล">
+          <span class="db-status-dot"></span>
+          <span id="db-status-text">โหมดบันทึกในเครื่อง</span>
+        </div>
+        <button id="btn-sound-toggle" type="button" class="btn-cartoon btn-white btn-sm">
+          🔊 เสียง: เปิด
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs-bar" aria-label="เมนูหลัก">
+      <div class="nav-tabs-inner">
+        <button type="button" class="nav-tab-btn active" data-main-tab="learn">
+          <span>📚</span> <span>1. บทเรียนนักสืบเว็บ</span>
+        </button>
+        <button type="button" class="nav-tab-btn" data-main-tab="test">
+          <span>🕵️</span> <span>2. ภารกิจประเมินเว็บจริง</span>
+        </button>
+        <button type="button" class="nav-tab-btn" data-main-tab="admin">
+          <span>👩‍🏫</span> <span>สำหรับครูผู้สอน</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="main-container">
+
+    <!-- ==================== TAB 1: บทเรียนนักสืบเว็บ ==================== -->
+    <section id="view-learn" class="tab-view">
+      <div class="learn-hero-banner">
+        <div>
+          <h2 style="font-size: 1.45rem; margin-bottom: 4px;">🔍 ก่อนเชื่อหรือแชร์เว็บไหน มาเช็ก 5 จุดสำคัญกันก่อน!</h2>
+          <p style="color: var(--ink-body); font-size: 0.96rem;">
+            ลองกดที่ตัวเลข <strong>① – ⑤ บนหน้าจอเว็บไซต์จำลองด้านล่าง</strong> เพื่อดูว่าเวลาเปิดเว็บจริง นักเรียนต้องกวาดตามองตรงไหนบ้าง
+          </p>
+        </div>
+        <button type="button" class="btn-cartoon btn-green go-to-test-btn">
+          <span>🚀</span> <span>เข้าใจแล้ว! ไปเริ่มภารกิจ</span>
+        </button>
+      </div>
+
+      <!-- Interactive Webpage Anatomy Explorer -->
+      <div class="learn-anatomy-grid">
+        <!-- Left: Clickable Mock Browser -->
+        <div class="demo-browser">
+          <div class="demo-browser-top">
+            <div class="traffic-dots">
+              <span class="dot-red"></span>
+              <span class="dot-yellow"></span>
+              <span class="dot-green"></span>
+            </div>
+            <div class="demo-tab-pill">🌐 ตัวอย่างหน้าเว็บไซต์จริงบนเบราว์เซอร์</div>
+          </div>
+
+          <!-- Spot 1: Domain -->
+          <div class="demo-url-row demo-Spot active-spot" data-spot="1">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; font-size:0.82rem; font-weight:700; color:#0369A1;">
+              <span>👆 คลิกดูจุดที่ ① แถบที่อยู่เว็บไซต์ (URL / โดเมน)</span>
+              <span class="spot-num-badge">1</span>
+            </div>
+            <div class="demo-url-box">
+              <span>🔒</span>
+              <span style="color:#64748B;">https://</span><span>pr.moph</span><span class="tld-chip">.go.th</span><span style="color:#94A3B8; overflow:hidden; text-overflow:ellipsis;">/online/news/health-kids</span>
+            </div>
+          </div>
+
+          <div class="demo-page-body">
+            <div style="padding: 8px 12px; background:#F8FAFC; border-radius:10px; border:1.5px solid #E2E8F0;">
+              <span style="font-size:0.75rem; color:#0284C7; font-weight:700;">หมวดสุขภาพน่ารู้</span>
+              <h3 style="font-size:1.08rem; margin-top:2px;">หัวข้อบทความ: วิธีดูแลสายตาเมื่อใช้คอมพิวเตอร์เรียนออนไลน์</h3>
+            </div>
+
+            <!-- Spot 2 & Spot 3: Author & Date -->
+            <div class="demo-byline-row">
+              <div class="demo-Spot" data-spot="2" style="padding:10px 12px; background:#FAF5FF; border-color:#C084FC;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <span style="font-weight:700; font-size:0.86rem;">✍️ ผู้เขียนบทความ</span>
+                  <span class="spot-num-badge">2</span>
+                </div>
+                <p style="font-size:0.82rem; color:#475569; margin-top:4px;">พญ. ใจดี รักสุขภาพ (กรมอนามัย)</p>
+              </div>
+
+              <div class="demo-Spot" data-spot="3" style="padding:10px 12px; background:#FFFBEB; border-color:#FBBF24;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <span style="font-weight:700; font-size:0.86rem;">📅 วันที่เผยแพร่ / อัปเดต</span>
+                  <span class="spot-num-badge">3</span>
+                </div>
+                <p style="font-size:0.82rem; color:#475569; margin-top:4px;">อัปเดตล่าสุด: 15 มกราคม 2569</p>
+              </div>
+            </div>
+
+            <!-- Spot 5: Purpose / Content -->
+            <div class="demo-Spot" data-spot="5" style="padding:12px 14px; background:#FFF1F2;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-weight:700; font-size:0.9rem;">🎯 เนื้อหาหลักของหน้าเว็บ (ดูวัตถุประสงค์)</span>
+                <span class="spot-num-badge">5</span>
+              </div>
+              <p style="font-size:0.83rem; color:#475569; margin-top:4px;">
+                อธิบายหลักการพักสายตาทุก 20 นาที เป็นลำดับขั้นเพื่อให้ความรู้แก่นักเรียน โดยไม่มีปุ่มเร่งรัดขายสินค้า...
+              </p>
+            </div>
+
+            <!-- Spot 4: References at bottom -->
+            <div class="demo-Spot" data-spot="4" style="padding:10px 14px; background:#ECFDF5; border-top:2px dashed #6EE7B7;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-weight:700; font-size:0.88rem;">📚 ส่วนท้ายบทความ: เอกสารอ้างอิง / ที่มา</span>
+                <span class="spot-num-badge">4</span>
+              </div>
+              <p style="font-size:0.8rem; color:#065F46; margin-top:4px;">
+                ที่มา: คู่มือสุขภาพเด็กวัยเรียน กรมอนามัย กระทรวงสาธารณสุข (2568)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Inspector Explanation -->
+        <aside class="demo-inspector-panel">
+          <div>
+            <div style="font-size:0.82rem; font-weight:700; color:#92400E; margin-bottom:8px;">เลือกจุดที่ต้องการส่องแว่นขยาย:</div>
+            <div class="spot-selector-pills">
+              <button type="button" class="spot-pill-btn active" data-spot-btn="1">① โดเมน</button>
+              <button type="button" class="spot-pill-btn" data-spot-btn="2">② ผู้เขียน</button>
+              <button type="button" class="spot-pill-btn" data-spot-btn="3">③ วันที่</button>
+              <button type="button" class="spot-pill-btn" data-spot-btn="4">④ แหล่งอ้างอิง</button>
+              <button type="button" class="spot-pill-btn" data-spot-btn="5">⑤ วัตถุประสงค์</button>
+            </div>
+
+            <div id="spot-inspector-content" style="margin-top:16px; background:#FFFFFF; border:2px solid var(--border-ink); border-radius:14px; padding:16px;">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+
+          <div style="background:#E0F2FE; border:2px solid var(--border-ink); border-radius:14px; padding:12px 14px; font-size:0.88rem;">
+            <strong>💡 เคล็ดลับนักสืบ ป.6:</strong> ตอนทำแบบทดสอบ หน้านักสืบจะมี <strong>หน้าจอจำลองแบบนี้เป๊ะเลย!</strong> แค่เปิดเว็บจริงดู แล้วกลับมาติ๊กคำตอบให้ตรงจุดทั้ง 5 จุด
+          </div>
+        </aside>
+      </div>
+
+      <!-- Detailed 5 Criteria Cards (Aligned 100% with Quiz Rubric!) -->
+      <div class="criterion-learn-card span-2">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+          <span class="spot-num-badge">1</span>
+          <h3 style="font-size:1.2rem;">เกณฑ์ที่ 1: ดูนามสกุลโดเมนเว็บไซต์ (แบ่งเป็น 3 ระดับ จำให้แม่น!)</h3>
+        </div>
+        <p style="font-size:0.93rem; color:var(--ink-body);">
+          มองที่แถบ URL ด้านบนสุด ดูตัวอักษรท้ายชื่อเว็บไซต์ และระวังเว็บปลอมที่สะกดคล้ายเว็บดัง (เช่น <code>goovgle.com</code>):
+        </p>
+
+        <div class="domain-tier-grid">
+          <div class="tier-card tier-high">
+            <div style="font-weight:700; font-size:1.02rem; color:#14532D;">🟢 น่าเชื่อถือ "มาก"</div>
+            <p style="font-size:0.9rem; margin-top:4px;"><strong><code>.go.th</code> , <code>.ac.th</code> , <code>.edu</code> , <code>.gov</code></strong></p>
+            <p style="font-size:0.84rem; color:#166534; margin-top:4px;">
+              เว็บไซต์หน่วยงานราชการ กระทรวง และโรงเรียน/มหาวิทยาลัย ต้องมีเอกสารยืนยันตัวตนจริงก่อนจดทะเบียน
+            </p>
+          </div>
+
+          <div class="tier-card tier-mid">
+            <div style="font-weight:700; font-size:1.02rem; color:#713F12;">🟡 น่าเชื่อถือ "ปานกลาง"</div>
+            <p style="font-size:0.9rem; margin-top:4px;"><strong><code>.or.th</code> , <code>.org</code></strong></p>
+            <p style="font-size:0.84rem; color:#854D0E; margin-top:4px;">
+              องค์กรไม่แสวงหาผลกำไร มูลนิธิ หรือสารานุกรมออนไลน์ (เช่น <code>depa.or.th</code>, <code>wikipedia.org</code>, <code>cofact.org</code>)
+            </p>
+          </div>
+
+          <div class="tier-card tier-low">
+            <div style="font-weight:700; font-size:1.02rem; color:#7C2D12;">🟠 น่าเชื่อถือ "น้อย"</div>
+            <p style="font-size:0.9rem; margin-top:4px;"><strong><code>.com</code> , <code>.co.th</code> , <code>.co</code> , <code>.net</code></strong></p>
+            <p style="font-size:0.84rem; color:#9A3412; margin-top:4px;">
+              บริษัทเอกชน ร้านค้า หรือเว็บทั่วไป <em>(แม้เป็นเว็บข่าวดังอย่าง <code>thairath.co.th</code> หรือ <code>sanook.com</code> ก็ตอบระดับ "น้อย" ตามประเภทนามสกุลโดเมน)</em>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="criteria-cards-grid">
+        <article class="criterion-learn-card">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span class="spot-num-badge">2</span>
+            <h3 style="font-size:1.12rem;">เกณฑ์ที่ 2: การระบุชื่อผู้เขียน (มี / ไม่มี)</h3>
+          </div>
+          <ul style="margin:0; padding-left:20px; font-size:0.92rem; color:var(--ink-body); display:flex; flex-direction:column; gap:6px;">
+            <li><strong>ตำแหน่งที่มักพบ:</strong> ใต้หัวข้อข่าวด้านบน หรือท้ายบทความ</li>
+            <li><strong>ตอบ "มี":</strong> เมื่อระบุชื่อ-นามสกุลผู้เขียน หรือชื่อทีมข่าว/หน่วยงานผู้รับผิดชอบบทความชัดเจน</li>
+            <li><strong>ตอบ "ไม่มี":</strong> เมื่อไม่ลงชื่อผู้เขียนเลย หรือเป็นหน้าเว็บที่ใครก็แก้ไขได้โดยไม่ระบุชื่อผู้แต่งบนหน้าบทความ</li>
+          </ul>
+        </article>
+
+        <article class="criterion-learn-card">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span class="spot-num-badge">3</span>
+            <h3 style="font-size:1.12rem;">เกณฑ์ที่ 3: วันที่เผยแพร่ / อัปเดต (ทันสมัย / ล้าสมัย)</h3>
+          </div>
+          <ul style="margin:0; padding-left:20px; font-size:0.92rem; color:var(--ink-body); display:flex; flex-direction:column; gap:6px;">
+            <li><strong>ตำแหน่งที่มักพบ:</strong> ใกล้ชื่อผู้เขียนด้านบน หรือท้ายสุดของหน้าเว็บ</li>
+            <li><strong>ตอบ "ทันสมัย":</strong> เผยแพร่หรืออัปเดตล่าสุด <strong>ไม่เกิน 2–3 ปี</strong></li>
+            <li><strong>ตอบ "ล้าสมัย":</strong> บทความเก่าเกิน 3 ปีขึ้นไป หรือ <strong>ไม่ระบุวันที่เลย</strong></li>
+          </ul>
+        </article>
+
+        <article class="criterion-learn-card">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span class="spot-num-badge">4</span>
+            <h3 style="font-size:1.12rem;">เกณฑ์ที่ 4: แหล่งอ้างอิงที่มา (มี / ไม่มี)</h3>
+          </div>
+          <ul style="margin:0; padding-left:20px; font-size:0.92rem; color:var(--ink-body); display:flex; flex-direction:column; gap:6px;">
+            <li><strong>ตำแหน่งที่มักพบ:</strong> เลื่อนลงไปดู <strong>ท้ายสุดของบทความ</strong></li>
+            <li><strong>ตอบ "มี":</strong> มีหัวข้อ <em>“อ้างอิง / ที่มา / References”</em> หรือแนบลิงก์งานวิจัย/แหล่งข้อมูลต้นทางรองรับชัดเจน</li>
+            <li><strong>ตอบ "ไม่มี":</strong> จบบทความเฉย ๆ ไม่มีส่วนอ้างอิง <em>(ปุ่มแชร์เฟซบุ๊กหรือโฆษณาไม่นับเป็นแหล่งอ้างอิงนะ!)</em></li>
+          </ul>
+        </article>
+
+        <article class="criterion-learn-card">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span class="spot-num-badge">5</span>
+            <h3 style="font-size:1.12rem;">เกณฑ์ที่ 5: วัตถุประสงค์ของเว็บไซต์</h3>
+          </div>
+          <ul style="margin:0; padding-left:20px; font-size:0.92rem; color:var(--ink-body); display:flex; flex-direction:column; gap:6px;">
+            <li><strong>🛒 เกี่ยวกับการค้าขาย:</strong> แนะนำสินค้า รีวิวขายของ โปรโมชัน ชวนให้ซื้อสินค้า</li>
+            <li><strong>🎓 เกี่ยวกับการศึกษา:</strong> อธิบายความรู้ บทเรียน หลักการทางวิชาการ หรือข่าวสารการเรียนการสอน</li>
+            <li><strong>📢 อื่น ๆ:</strong> ข่าวทั่วไป ข่าวกีฬา ประชาสัมพันธ์โครงการ เตือนภัย ท่องเที่ยว หรือประวัติศิลปิน</li>
+          </ul>
+        </article>
+      </div>
+
+      <div style="text-align:center; margin-top:28px;">
+        <button type="button" class="btn-cartoon btn-green go-to-test-btn" style="font-size:1.08rem; padding:14px 32px;">
+          <span>🕵️</span> <span>พร้อมออกสืบ! เริ่มทำแบบทดสอบประเมินเว็บจริง</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ภารกิจประเมินเว็บจริง ==================== -->
+    <section id="view-test" class="tab-view hidden">
+
+      <!-- STATE 2A: ลงทะเบียนบัตรนักสืบ -->
+      <div id="quiz-step-register" class="card-box student-reg-card">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+          <div style="width:54px; height:54px; border-radius:16px; background:#FEF08A; border:2.5px solid var(--border-ink); display:flex; align-items:center; justify-content:center; font-size:28px;">🪪</div>
+          <div>
+            <h2 style="font-size:1.35rem;">ลงทะเบียนบัตรประจำตัวนักสืบเว็บไซต์</h2>
+            <p style="font-size:0.92rem; color:var(--ink-muted);">กรอกชื่อ เลือกห้องเรียน ป.6 และเลขที่ให้ถูกต้องก่อนเริ่มสุ่มเว็บไซต์ภารกิจ</p>
+          </div>
+        </div>
+
+        <form id="student-start-form" autocomplete="off">
+          <div class="form-grid-3">
+            <div>
+              <label for="student-name" class="input-label">ชื่อ - นามสกุล</label>
+              <input id="student-name" type="text" class="cartoon-input" placeholder="เช่น ด.ช. ภูมิใจ กล้าคิด" required>
+            </div>
+            <div>
+              <label for="student-class" class="input-label">ชั้นเรียน</label>
+              <select id="student-class" class="cartoon-select" required>
+                <option value="">-- เลือกห้อง --</option>
+                <option value="ป.6/1">ป.6/1</option>
+                <option value="ป.6/2">ป.6/2</option>
+                <option value="ป.6/3">ป.6/3</option>
+                <option value="ป.6/4">ป.6/4</option>
+                <option value="ป.6/5">ป.6/5</option>
+                <option value="ป.6/6">ป.6/6</option>
+              </select>
+            </div>
+            <div>
+              <label for="student-number" class="input-label">เลขที่</label>
+              <input id="student-number" type="number" min="1" max="60" class="cartoon-input" placeholder="1 - 50" required>
+            </div>
+          </div>
+
+          <div style="margin-top:18px; background:#F0F9FF; border:2px solid #7DD3FC; border-radius:14px; padding:13px 16px; font-size:0.9rem; color:#0C4A6E;">
+            <strong>📋 กติกาภารกิจ:</strong>
+            ระบบจะสุ่มเว็บไซต์จริงให้ตรวจสอบจำนวน <strong id="reg-round-count-label">5</strong> เว็บไซต์ (เว็บไซต์ละ 5 คะแนน รวมเต็ม <strong id="reg-max-score-label">25</strong> คะแนน)
+            ให้นักเรียน <strong>กดเปิดดูเว็บจริงในแท็บใหม่</strong> แล้วกลับมาเลือกคำตอบลงใน <strong>หน้าจอเว็บจำลองทั้ง 5 จุด</strong> พร้อมดูเฉลยอธิบายได้ทันที!
+          </div>
+
+          <div style="margin-top:20px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn-cartoon btn-green" style="font-size:1.05rem; padding:12px 28px;">
+              <span>🚀</span> <span>เริ่มสุ่มเว็บไซต์ภารกิจที่ 1</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STATE 2B: หน้าจอจำลองเบราว์เซอร์สำหรับตอบคำถาม -->
+      <div id="quiz-step-play" class="hidden">
+
+        <!-- Top Detective Progress Bar -->
+        <div class="mission-status-bar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="background:#FEF08A; border:2px solid var(--border-ink); border-radius:99px; padding:4px 12px; font-weight:700; font-size:0.88rem;" id="active-student-badge">
+              🕵️ นักสืบ: -
+            </span>
+            <span style="font-size:0.9rem; font-weight:600; color:var(--ink-body);" id="mission-progress-text">
+              เว็บไซต์ที่ 1 จาก 5
+            </span>
+          </div>
+
+          <div class="step-dots-row" id="mission-step-dots">
+            <!-- Dots rendered by JS -->
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="background:#ECFDF5; border:2px solid #10B981; color:#065F46; border-radius:99px; padding:4px 14px; font-weight:700; font-size:0.9rem;" id="mission-live-score">
+              ⭐ คะแนนสะสม: 0
+            </span>
+            <button type="button" id="btn-quit-early" class="btn-cartoon btn-white btn-sm" title="สรุปผลเท่าที่ทำไปแล้ว">
+              สรุปผลก่อนกำหนด
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 1 Instruction Banner -->
+        <div class="open-real-site-banner">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:1.45rem;">🌐</span>
+            <div>
+              <strong style="font-size:0.98rem;">ขั้นที่ 1: เปิดสำรวจเว็บไซต์จริงก่อนตอบ!</strong>
+              <p style="font-size:0.86rem; color:var(--ink-body);">
+                คลิกปุ่มเปิดเว็บไซต์จริงในแท็บใหม่ สังเกต <strong>URL, ผู้เขียน, วันที่, เนื้อหา และอ้างอิงท้ายเว็บ</strong> แล้วกลับมาตอบในหน้าจอจำลองด้านล่าง
+              </p>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="opened-site-status" style="font-size:0.82rem; font-weight:600; color:#B45309;">(ยังไม่ได้กดเปิดดูเว็บจริง)</span>
+            <button type="button" id="btn-open-real-top" class="btn-cartoon btn-blue pulse-cta">
+              <span>🔗</span> <span>เปิดดูเว็บไซต์จริงในแท็บใหม่ ↗</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- THE SIMULATED BROWSER SCREEN -->
+        <div class="sim-browser-frame">
+          <!-- Browser Window Titlebar -->
+          <div class="sim-browser-titlebar">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+              <div class="traffic-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <div class="sim-browser-tab">
+                <span>🌐</span>
+                <span id="sim-tab-title">กำลังโหลดโจทย์...</span>
+              </div>
+            </div>
+            <span style="font-size:0.8rem; color:#94A3B8; white-space:nowrap;">หน้าจอจำลองสำหรับบันทึกคำตอบ 5 จุด</span>
+          </div>
+
+          <!-- Browser Address Bar + Zone 1 (Domain) -->
+          <div class="sim-browser-toolbar">
+            <div class="sim-address-row">
+              <div class="sim-nav-icons" aria-hidden="true">
+                <span>←</span><span>→</span><span>↻</span>
+              </div>
+              <div class="sim-url-bar" id="sim-url-bar-display" title="ที่อยู่ URL ของเว็บไซต์โจทย์">
+                <!-- Populated by JS with highlighted TLD -->
+              </div>
+              <button type="button" id="btn-open-real-bar" class="btn-cartoon btn-green btn-sm">
+                <span>🌐</span> <span>เปิดเว็บจริง ↗</span>
+              </button>
+              <button type="button" id="btn-copy-url" class="btn-cartoon btn-white btn-sm" title="คัดลอกลิงก์ URL">
+                📋 คัดลอกลิงก์
+              </button>
+            </div>
+
+            <!-- ZONE 1: DOMAIN -->
+            <div id="zone-card-domain" class="sim-zone-card zone-domain-attach">
+              <div class="zone-header-line">
+                <div class="zone-title-wrap">
+                  <span class="spot-num-badge">1</span>
+                  <span>จุดที่ 1: ประเมินโดเมนเว็บไซต์ (ดูนามสกุลในแถบ URL ด้านบน ▲)</span>
+                </div>
+                <span id="badge-status-domain" style="font-size:0.8rem; font-weight:700; color:#64748B;">รอเลือกคำตอบ</span>
+              </div>
+              <p class="zone-question-prompt">จากนามสกุลโดเมนที่ไฮไลต์สีเหลืองบนแถบที่อยู่ เว็บไซต์นี้มีความน่าเชื่อถือระดับใด?</p>
+              <div class="choice-pills-group" data-criterion="domain">
+                <button type="button" class="choice-pill" data-value="น้อย">🟠 น้อย</button>
+                <button type="button" class="choice-pill" data-value="ปานกลาง">🟡 ปานกลาง</button>
+                <button type="button" class="choice-pill" data-value="มาก">🟢 มาก</button>
+              </div>
+              <div id="feedback-domain" class="zone-feedback-box hidden"></div>
+            </div>
+          </div>
+
+          <!-- Simulated Webpage Interior -->
+          <div class="sim-webpage-viewport">
+            <div class="mock-site-topbar">
+              <span class="mock-site-logo" id="sim-site-brand">EXAMPLE.COM</span>
+              <div class="mock-site-menu" aria-hidden="true">
+                <span>หน้าแรก</span>
+                <span>บทความ</span>
+                <span>ข่าวสาร</span>
+                <span>ติดต่อเรา</span>
+              </div>
+            </div>
+
+            <div class="mock-webpage-inner">
+              <!-- Article Headline -->
+              <div class="mock-article-headline-box">
+                <span class="mock-article-tag">📰 หัวข้อเนื้อหาของเว็บไซต์ที่กำลังประเมิน</span>
+                <h3 id="sim-article-headline" style="font-size:1.3rem; color:var(--ink-dark);">-</h3>
+              </div>
+
+              <!-- Byline Grid: Zone 2 (Author) & Zone 3 (Date) -->
+              <div class="mock-byline-grid">
+                <!-- ZONE 2: AUTHOR -->
+                <div id="zone-card-author" class="sim-zone-card">
+                  <div class="zone-header-line">
+                    <div class="zone-title-wrap">
+                      <span class="spot-num-badge">2</span>
+                      <span>จุดที่ 2: ชื่อผู้เขียนบทความ</span>
+                    </div>
+                    <span id="badge-status-author" style="font-size:0.8rem; font-weight:700; color:#64748B;">รอเลือกคำตอบ</span>
+                  </div>
+                  <p class="zone-question-prompt">ในหน้าเว็บจริง มีการระบุชื่อผู้เขียนหรือหน่วยงานเจ้าของบทความชัดเจนหรือไม่?</p>
+                  <div class="choice-pills-group" data-criterion="author">
+                    <button type="button" class="choice-pill" data-value="มี">✅ มีระบุผู้เขียน</button>
+                    <button type="button" class="choice-pill" data-value="ไม่มี">❌ ไม่ระบุผู้เขียน</button>
+                  </div>
+                  <div id="feedback-author" class="zone-feedback-box hidden"></div>
+                </div>
+
+                <!-- ZONE 3: DATE -->
+                <div id="zone-card-date" class="sim-zone-card">
+                  <div class="zone-header-line">
+                    <div class="zone-title-wrap">
+                      <span class="spot-num-badge">3</span>
+                      <span>จุดที่ 3: วันที่เผยแพร่ / อัปเดต</span>
+                    </div>
+                    <span id="badge-status-date" style="font-size:0.8rem; font-weight:700; color:#64748B;">รอเลือกคำตอบ</span>
+                  </div>
+                  <p class="zone-question-prompt">วันเดือนปีที่ลงบทความในเว็บจริง มีความทันสมัย (ไม่เกิน 2–3 ปี) หรือล้าสมัยแล้ว?</p>
+                  <div class="choice-pills-group" data-criterion="date">
+                    <button type="button" class="choice-pill" data-value="ทันสมัย">✨ ทันสมัย</button>
+                    <button type="button" class="choice-pill" data-value="ล้าสมัย">⏳ ล้าสมัย</button>
+                  </div>
+                  <div id="feedback-date" class="zone-feedback-box hidden"></div>
+                </div>
+              </div>
+
+              <!-- Main Content Skeleton + ZONE 5: PURPOSE -->
+              <div class="mock-content-skeleton">
+                <div class="skeleton-visual-header" aria-hidden="true">
+                  <div class="skeleton-thumb">🖼️</div>
+                  <div class="skeleton-lines">
+                    <div class="sk-line" style="width:92%;"></div>
+                    <div class="sk-line" style="width:84%;"></div>
+                    <div class="sk-line" style="width:66%;"></div>
+                  </div>
+                </div>
+
+                <div id="zone-card-purpose" class="sim-zone-card" style="background:#FFFFFF;">
+                  <div class="zone-header-line">
+                    <div class="zone-title-wrap">
+                      <span class="spot-num-badge">5</span>
+                      <span>จุดที่ 5: เนื้อหาหลักและวัตถุประสงค์ของเว็บไซต์</span>
+                    </div>
+                    <span id="badge-status-purpose" style="font-size:0.8rem; font-weight:700; color:#64748B;">รอเลือกคำตอบ</span>
+                  </div>
+                  <p class="zone-question-prompt">จากเนื้อหาทั้งหมดในหน้าเว็บจริง เว็บไซต์นี้มีวัตถุประสงค์หลักเกี่ยวกับเรื่องใด?</p>
+                  <div class="choice-pills-group" data-criterion="purpose">
+                    <button type="button" class="choice-pill" data-value="เกี่ยวกับการค้าขาย">🛒 เกี่ยวกับการค้าขาย</button>
+                    <button type="button" class="choice-pill" data-value="เกี่ยวกับการศึกษา">🎓 เกี่ยวกับการศึกษา</button>
+                    <button type="button" class="choice-pill" data-value="อื่น ๆ">📢 อื่น ๆ (ข่าวสาร/ประชาสัมพันธ์/ทั่วไป)</button>
+                  </div>
+                  <div id="feedback-purpose" class="zone-feedback-box hidden"></div>
+                </div>
+              </div>
+
+              <!-- Bottom References Section + ZONE 4: SOURCE -->
+              <div class="mock-references-divider">
+                <div id="zone-card-source" class="sim-zone-card">
+                  <div class="zone-header-line">
+                    <div class="zone-title-wrap">
+                      <span class="spot-num-badge">4</span>
+                      <span>จุดที่ 4: ส่วนท้ายบทความ — แหล่งอ้างอิงที่มา (References)</span>
+                    </div>
+                    <span id="badge-status-source" style="font-size:0.8rem; font-weight:700; color:#64748B;">รอเลือกคำตอบ</span>
+                  </div>
+                  <p class="zone-question-prompt">เมื่อเลื่อนไปดูท้ายบทความของเว็บจริง มีการระบุแหล่งอ้างอิง/ที่มาของข้อมูลรองรับหรือไม่?</p>
+                  <div class="choice-pills-group" data-criterion="source">
+                    <button type="button" class="choice-pill" data-value="มี">📚 มีแหล่งอ้างอิง</button>
+                    <button type="button" class="choice-pill" data-value="ไม่มี">🚫 ไม่มีแหล่งอ้างอิง</button>
+                  </div>
+                  <div id="feedback-source" class="zone-feedback-box hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-site-footer">
+              จำลองโครงสร้างหน้าจอเว็บไซต์จริง เพื่อช่วยให้นักเรียน ป.6 จดจำตำแหน่งสังเกตความน่าเชื่อถือทั้ง 5 จุดได้แม่นยำ
+            </div>
+          </div>
+
+          <!-- Browser Bottom Sticky Control Bar -->
+          <div class="sim-browser-bottom-bar">
+            <div class="checklist-num-row">
+              <span style="font-weight:700; font-size:0.9rem;">เช็กให้ครบ 5 จุด:</span>
+              <button type="button" class="check-jump-chip" data-jump="domain" title="คลิกเพื่อเลื่อนไปจุดที่ 1 โดเมน">① โดเมน</button>
+              <button type="button" class="check-jump-chip" data-jump="author" title="คลิกเพื่อเลื่อนไปจุดที่ 2 ผู้เขียน">② ผู้เขียน</button>
+              <button type="button" class="check-jump-chip" data-jump="date" title="คลิกเพื่อเลื่อนไปจุดที่ 3 วันที่">③ วันที่</button>
+              <button type="button" class="check-jump-chip" data-jump="source" title="คลิกเพื่อเลื่อนไปจุดที่ 4 แหล่งอ้างอิงท้ายเว็บ">④ อ้างอิง</button>
+              <button type="button" class="check-jump-chip" data-jump="purpose" title="คลิกเพื่อเลื่อนไปจุดที่ 5 วัตถุประสงค์">⑤ วัตถุประสงค์</button>
+              <span id="round-score-callout" style="margin-left:6px; font-weight:700; color:#065F46;" class="hidden"></span>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="btn-submit-website" class="btn-cartoon btn-green" style="font-size:1rem;">
+                <span>✅</span> <span>ส่งตรวจคำตอบเว็บไซต์นี้!</span>
+              </button>
+              <button type="button" id="btn-next-website" class="btn-cartoon btn-blue hidden" style="font-size:1rem;">
+                <span>➡️</span> <span id="btn-next-website-label">ไปเว็บไซต์ถัดไป</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE 2C: ใบสรุปผลเกียรติบัตรนักสืบ -->
+      <div id="quiz-step-summary" class="hidden">
+        <div class="certificate-card">
+          <div style="text-align:center;">
+            <div id="cert-rank-icon" style="font-size:3.4rem; line-height:1;">🏆</div>
+            <div id="cert-stars" style="font-size:1.5rem; margin:6px 0;">⭐⭐⭐⭐⭐</div>
+            <h2 id="cert-rank-title" style="font-size:1.65rem; color:var(--ink-dark);">ยอดนักสืบเว็บไซต์มือฉมัง!</h2>
+            <p id="cert-student-info" style="font-size:1.02rem; font-weight:600; color:#0369A1; margin-top:4px;">-</p>
+
+            <div style="display:inline-block; margin-top:14px; padding:12px 28px; border-radius:20px; background:#ECFDF5; border:3px solid var(--border-ink); box-shadow:var(--shadow-sm);">
+              <div style="font-size:0.86rem; color:#065F46; font-weight:600;">คะแนนรวมที่ทำได้</div>
+              <div id="cert-total-score" style="font-size:2.1rem; font-weight:700; color:#047857;">0 / 25 คะแนน</div>
+            </div>
+
+            <p id="cert-sync-status" style="margin-top:10px; font-size:0.86rem; color:#059669; font-weight:600;">
+              ✓ บันทึกผลคะแนนเข้าสู่ระบบเรียบร้อยแล้ว
+            </p>
+          </div>
+
+          <h3 style="font-size:1.1rem; margin-top:22px;">📊 วิเคราะห์ความแม่นยำทั้ง 5 ทักษะนักสืบของคุณ</h3>
+          <div id="cert-skill-bars" class="skill-bars-grid"></div>
+
+          <h3 style="font-size:1.1rem; margin-top:18px; margin-bottom:10px;">🗂️ สรุปเว็บไซต์ที่ได้ตรวจสอบในรอบนี้</h3>
+          <div id="cert-items-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+          <div style="margin-top:24px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+            <button type="button" id="btn-play-again" class="btn-cartoon btn-green">
+              <span>🔄</span> <span>เริ่มฝึกทำรอบใหม่</span>
+            </button>
+            <button type="button" id="btn-back-to-learn" class="btn-cartoon btn-white">
+              <span>📚</span> <span>กลับไปทบทวนบทเรียน</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ระบบสำหรับครูผู้สอน ==================== -->
+    <section id="view-admin" class="tab-view hidden">
+
+      <!-- Admin Login Box -->
+      <div id="admin-login-box" class="card-box" style="max-width:520px; margin:0 auto;">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <div style="width:48px; height:48px; border-radius:14px; background:#FFE4E6; border:2.5px solid var(--border-ink); display:flex; align-items:center; justify-content:center; font-size:24px;">🔐</div>
+          <div>
+            <h2 style="font-size:1.25rem;">เข้าสู่ระบบจัดการสำหรับครูผู้สอน</h2>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">ดูคะแนนรายห้อง ป.6/1–ป.6/6 ดาวน์โหลด Excel และจัดการโจทย์เว็บไซต์</p>
+          </div>
+        </div>
+
+        <form id="admin-login-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input id="admin-pin-input" type="password" class="cartoon-input" style="flex:1; min-width:180px;" placeholder="กรอกรหัสผ่านสำหรับครู" autocomplete="off">
+          <button type="submit" class="btn-cartoon btn-green">เข้าสู่ระบบครู</button>
+        </form>
+        <p id="admin-login-err" class="hidden" style="color:#E11D48; font-size:0.86rem; font-weight:600; margin-top:8px;">
+          รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง
+        </p>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-panel-box" class="hidden">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
+          <div class="admin-subtabs" style="margin-bottom:0;">
+            <button type="button" class="btn-cartoon btn-yellow admin-subtab-btn" data-admin-sub="scores">
+              📊 รายงานคะแนนนักเรียน
+            </button>
+            <button type="button" class="btn-cartoon btn-white admin-subtab-btn" data-admin-sub="questions">
+              🌐 จัดการคลังเว็บไซต์ (<span id="admin-q-count-badge">10</span>)
+            </button>
+            <button type="button" class="btn-cartoon btn-white admin-subtab-btn" data-admin-sub="cloud">
+              ☁️ เชื่อมต่อ Google Sheets & ตั้งค่า
+            </button>
+          </div>
+          <button type="button" id="btn-admin-logout" class="btn-cartoon btn-rose btn-sm">ออกจากโหมดครู</button>
+        </div>
+
+        <!-- SUBTAB 1: SCORES & ANALYTICS -->
+        <div id="admin-sub-scores" class="card-box">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:1.3rem;">📊 รายงานผลคะแนนประเมินเว็บไซต์ (ชั้น ป.6/1 – ป.6/6)</h2>
+              <p style="font-size:0.88rem; color:var(--ink-muted);">คลิกที่ปุ่ม "ดูรายข้อ" เพื่อตรวจคำตอบรายเว็บไซต์ของนักเรียนแต่ละคน</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-refresh-cloud" class="btn-cartoon btn-white btn-sm">🔄 ซิงก์ข้อมูลล่าสุด</button>
+              <button type="button" id="btn-export-csv" class="btn-cartoon btn-green btn-sm">📥 ดาวน์โหลด Excel (.csv)</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid" id="admin-kpi-grid">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Filters -->
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:16px; background:#F8FAFC; padding:14px; border-radius:14px; border:2px solid #E2E8F0;">
+            <div>
+              <label for="filter-class" class="input-label">กรองตามห้องเรียน</label>
+              <select id="filter-class" class="cartoon-select">
+                <option value="ALL">ทุกห้องเรียน (ป.6/1 - ป.6/6)</option>
+                <option value="ป.6/1">ป.6/1</option>
+                <option value="ป.6/2">ป.6/2</option>
+                <option value="ป.6/3">ป.6/3</option>
+                <option value="ป.6/4">ป.6/4</option>
+                <option value="ป.6/5">ป.6/5</option>
+                <option value="ป.6/6">ป.6/6</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-search" class="input-label">ค้นหาชื่อ หรือ เลขที่</label>
+              <input id="filter-search" type="text" class="cartoon-input" placeholder="พิมพ์ชื่อ หรือ เลขที่...">
+            </div>
+            <div>
+              <label for="filter-sort" class="input-label">เรียงลำดับตาม</label>
+              <select id="filter-sort" class="cartoon-select">
+                <option value="latest">เวลาส่งล่าสุด</option>
+                <option value="class_num">ห้องเรียน และ เลขที่ (น้อย → มาก)</option>
+                <option value="score_desc">คะแนนรวม (มาก → น้อย)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="cartoon-table">
+              <thead>
+                <tr>
+                  <th>ห้อง</th>
+                  <th>เลขที่</th>
+                  <th>ชื่อ - นามสกุล</th>
+                  <th>จำนวนเว็บ</th>
+                  <th>คะแนนรวม</th>
+                  <th>ร้อยละ</th>
+                  <th>เวลาส่งล่าสุด</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-scores-tbody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: QUESTION BANK MANAGER -->
+        <div id="admin-sub-questions" class="card-box hidden">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; padding-bottom:16px; margin-bottom:18px; border-bottom:2px dashed #CBD5E1;">
+            <div>
+              <h2 style="font-size:1.3rem;">🌐 จัดการคลังเว็บไซต์โจทย์และกติกาการสุ่ม</h2>
+              <p style="font-size:0.88rem; color:var(--ink-muted);">กู้คืนโจทย์ต้นฉบับทั้ง 10 เว็บไซต์ให้ครบแล้ว สามารถเพิ่ม แก้ไข หรือตั้งจำนวนข้อต่อรอบได้</p>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; background:#FEF9C3; border:2px solid var(--border-ink); padding:8px 14px; border-radius:14px;">
+              <label for="setting-round-count" style="font-weight:700; font-size:0.9rem;">สุ่มให้นักเรียนทำรอบละ:</label>
+              <select id="setting-round-count" class="cartoon-select" style="width:auto; padding:6px 12px;">
+                <option value="3">3 เว็บไซต์ (15 คะแนน)</option>
+                <option value="5">5 เว็บไซต์ (25 คะแนน)</option>
+                <option value="8">8 เว็บไซต์ (40 คะแนน)</option>
+                <option value="10">10 เว็บไซต์ (50 คะแนน)</option>
+                <option value="999">ทุกเว็บไซต์ในคลัง (ทั้งหมด)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Add / Edit Form -->
+          <form id="admin-question-form" style="background:#F8FAFC; border:2.5px solid var(--border-ink); border-radius:18px; padding:18px; margin-bottom:22px;" autocomplete="off">
+            <h3 id="q-form-heading" style="font-size:1.1rem; margin-bottom:12px;">➕ เพิ่มเว็บไซต์โจทย์ใหม่</h3>
+            <input type="hidden" id="q-edit-id">
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:12px;">
+              <div>
+                <label for="q-title-input" class="input-label">ชื่อชุดคำถาม / หัวข้อเว็บไซต์</label>
+                <input id="q-title-input" type="text" class="cartoon-input" placeholder="เช่น ข่าวสุขภาพจากกรมอนามัย" required>
+              </div>
+              <div>
+                <label for="q-url-input" class="input-label">ลิงก์ที่อยู่เว็บไซต์ (URL)</label>
+                <input id="q-url-input" type="url" class="cartoon-input" placeholder="https://..." required>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+              <div>
+                <label for="q-ans-domain" class="input-label">1. เฉลยโดเมนเว็บไซต์</label>
+                <select id="q-ans-domain" class="cartoon-select" required>
+                  <option value="มาก">มาก (.go.th / .ac.th / .edu)</option>
+                  <option value="ปานกลาง">ปานกลาง (.or.th / .org)</option>
+                  <option value="น้อย">น้อย (.com / .co.th / .co)</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-ans-author" class="input-label">2. เฉลยผู้เขียน</label>
+                <select id="q-ans-author" class="cartoon-select" required>
+                  <option value="มี">มี</option>
+                  <option value="ไม่มี">ไม่มี</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-ans-date" class="input-label">3. เฉลยวันที่เผยแพร่</label>
+                <select id="q-ans-date" class="cartoon-select" required>
+                  <option value="ทันสมัย">ทันสมัย</option>
+                  <option value="ล้าสมัย">ล้าสมัย</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-ans-source" class="input-label">4. เฉลยแหล่งอ้างอิง</label>
+                <select id="q-ans-source" class="cartoon-select" required>
+                  <option value="มี">มี</option>
+                  <option value="ไม่มี">ไม่มี</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-ans-purpose" class="input-label">5. เฉลยวัตถุประสงค์</label>
+                <select id="q-ans-purpose" class="cartoon-select" required>
+                  <option value="เกี่ยวกับการศึกษา">เกี่ยวกับการศึกษา</option>
+                  <option value="เกี่ยวกับการค้าขาย">เกี่ยวกับการค้าขาย</option>
+                  <option value="อื่น ๆ">อื่น ๆ (ข่าวสาร/ประชาสัมพันธ์/ทั่วไป)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+              <button type="button" id="btn-q-cancel-edit" class="btn-cartoon btn-white btn-sm hidden">ยกเลิกการแก้ไข</button>
+              <button type="submit" class="btn-cartoon btn-green btn-sm">💾 บันทึกโจทย์เว็บไซต์</button>
+            </div>
+          </form>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h3 style="font-size:1.08rem;">รายการเว็บไซต์ในคลังทั้งหมด</h3>
+            <button type="button" id="btn-reset-default-q" class="btn-cartoon btn-white btn-sm">
+              ♻️ รีเซ็ตกลับเป็นโจทย์มาตรฐาน 10 เว็บ
+            </button>
+          </div>
+
+          <div id="admin-questions-list" style="display:flex; flex-direction:column; gap:10px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: CLOUD & SETTINGS -->
+        <div id="admin-sub-cloud" class="card-box hidden">
+          <h2 style="font-size:1.3rem; margin-bottom:6px;">☁️ เชื่อมต่อฐานข้อมูลออนไลน์ Google Sheets (ไม่จำกัดแถว!)</h2>
+          <p style="font-size:0.9rem; color:var(--ink-body); margin-bottom:16px;">
+            เพื่อให้เครื่องคอมพิวเตอร์ของนักเรียนทุกเครื่องส่งคะแนนมารวมที่เครื่องครูแบบเรียลไทม์โดยไม่ติดลิมิต 999 แถว สามารถผูกกับ Google Sheets ของคุณครูได้ฟรี
+          </p>
+
+          <div style="background:#F0F9FF; border:2px solid var(--border-ink); border-radius:16px; padding:18px; margin-bottom:20px;">
+            <label for="gas-url-input" class="input-label">Google Apps Script Web App URL</label>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input id="gas-url-input" type="url" class="cartoon-input" style="flex:1; min-width:240px;" placeholder="https://script.google.com/macros/s/.../exec">
+              <button type="button" id="btn-save-test-gas" class="btn-cartoon btn-blue">🔌 บันทึก & ทดสอบการเชื่อมต่อ</button>
+              <button type="button" id="btn-clear-gas" class="btn-cartoon btn-white">ใช้โหมดในเครื่อง</button>
+            </div>
+            <p id="gas-test-result" style="margin-top:10px; font-size:0.88rem; font-weight:600;"></p>
+          </div>
+
+          <div style="background:#FFFBEB; border:2px solid var(--border-ink); border-radius:16px; padding:18px; margin-bottom:20px; font-size:0.9rem;">
+            <h3 style="font-size:1.05rem; margin-bottom:8px;">📋 ขั้นตอนตั้งค่า Google Sheets ครั้งเดียวจบ (ใช้โค้ดในโฟลเดอร์ <code>google-apps-script/Code.gs</code>)</h3>
+            <ol style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:5px;">
+              <li>สร้างชีตใหม่ที่ <code>https://sheets.new</code> แล้วไปที่เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+              <li>คัดลอกโค้ดทั้งหมดจากไฟล์ <code>google-apps-script/Code.gs</code> ไปวางทับ กดบันทึก แล้วกด <strong>Run ฟังก์ชัน <code>setupDatabase</code></strong> 1 ครั้ง</li>
+              <li>กด <strong>Deploy → New deployment</strong> เลือกประเภท <strong>Web app</strong> และตั้งค่าผู้มีสิทธิ์เข้าถึงเป็น <strong>ทุกคน (Anyone)</strong></li>
+              <li>คัดลอก Web App URL มาวางในช่องด้านบน แล้วกดบันทึกและทดสอบได้ทันที!</li>
+            </ol>
+          </div>
+
+          <div style="background:#F8FAFC; border:2px solid #CBD5E1; border-radius:16px; padding:18px; max-width:460px;">
+            <h3 style="font-size:1.05rem; margin-bottom:8px;">🔑 เปลี่ยนรหัสผ่านเข้าโหมดครู</h3>
+            <div style="display:flex; gap:10px;">
+              <input id="new-admin-pin" type="text" class="cartoon-input" placeholder="รหัสผ่านใหม่ (ค่าเริ่มต้น 1234)">
+              <button type="button" id="btn-save-pin" class="btn-cartoon btn-green btn-sm">บันทึกรหัส</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: รายละเอียดคำตอบรายบุคคล ==================== -->
+  <div id="student-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <h3 id="modal-student-title" style="font-size:1.2rem;">รายละเอียดผลการประเมิน</h3>
+        <button type="button" id="btn-close-modal" class="btn-cartoon btn-white btn-sm">✕ ปิด</button>
+      </div>
+      <div id="modal-student-body" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Global Toast -->
+  <div id="global-toast" class="toast-floating hidden">
+    <span id="global-toast-icon">✓</span>
+    <span id="global-toast-msg">บันทึกสำเร็จ</span>
+  </div>
+
+  <script src="js/sound.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
