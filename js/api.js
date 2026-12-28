@@ -3,6 +3,9 @@
  * ทำงานได้ทันทีแม้ยังไม่ได้ต่อ Google Sheets และซิงก์ออนไลน์ข้ามเครื่องได้ทันทีเมื่อใส่ Web App URL
  */
 
+// ครูสามารถวางลิงก์ Google Apps Script Web App URL ถาวรตรงนี้ก่อนนำขึ้นโฮสต์ เพื่อให้เครื่องนักเรียนทุกเครื่องซิงก์อัตโนมัติ
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyMTCUBiq_fS2cBgGXW0et9TR_jB4PqTFvELY_WZJqA2xfwJDqmptaeY3Pk8I0yOMDU/exec';
+
 class CredibilityStorageApi {
   constructor() {
     this.KEYS = {
@@ -12,9 +15,62 @@ class CredibilityStorageApi {
       SETTINGS: 'p6_pramern_settings_v1'
     };
 
-    this.apiUrl = (localStorage.getItem(this.KEYS.API_URL) || '').trim();
+    this.apiUrl = this.resolveInitialApiUrl();
     this.isCloudConnected = false;
+    this.activeAdminPin = '';
     this.statusListeners = [];
+  }
+
+  isValidGasUrl(url) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(String(url || '').trim());
+  }
+
+  resolveInitialApiUrl() {
+    const fixedDefault = DEFAULT_GAS_URL.trim();
+    const hasFixedDefault = this.isValidGasUrl(fixedDefault);
+
+    if (!hasFixedDefault) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fromQuery = (params.get('api') || '').trim();
+        if (fromQuery && this.isValidGasUrl(fromQuery)) {
+          localStorage.setItem(this.KEYS.API_URL, fromQuery);
+          return fromQuery;
+        }
+      } catch (_) {}
+    }
+
+    const saved = (localStorage.getItem(this.KEYS.API_URL) || '').trim();
+    if (this.isValidGasUrl(saved)) return saved;
+    return hasFixedDefault ? fixedDefault : '';
+  }
+
+  clearCachedSessionsIfCloud() {
+    if (this.hasApiUrl()) {
+      try {
+        localStorage.removeItem(this.KEYS.SESSIONS);
+      } catch (_) {}
+    }
+  }
+
+  setActiveAdminPin(pin) {
+    this.activeAdminPin = String(pin || '').trim();
+  }
+
+  clearActiveAdminPin() {
+    this.activeAdminPin = '';
+  }
+
+  getShareableStudentUrl() {
+    if (!this.hasApiUrl()) return '';
+    try {
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+        return '';
+      }
+      return `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(this.apiUrl)}`;
+    } catch (_) {
+      return '';
+    }
   }
 
   onStatusChange(fn) {
@@ -29,7 +85,7 @@ class CredibilityStorageApi {
   }
 
   hasApiUrl() {
-    return /^https:\/\/script\.google\.com\/macros\/s\//i.test(this.apiUrl) || /^https?:\/\//i.test(this.apiUrl);
+    return this.isValidGasUrl(this.apiUrl);
   }
 
   getApiUrl() {
@@ -37,12 +93,21 @@ class CredibilityStorageApi {
   }
 
   setApiUrl(url) {
-    this.apiUrl = (url || '').trim();
-    localStorage.setItem(this.KEYS.API_URL, this.apiUrl);
-    if (!this.apiUrl) {
+    const clean = String(url || '').trim();
+    if (!clean) {
+      this.apiUrl = '';
+      localStorage.setItem(this.KEYS.API_URL, '');
       this.isCloudConnected = false;
+      this.notifyStatus();
+      return true;
     }
+    if (!this.isValidGasUrl(clean)) {
+      return false;
+    }
+    this.apiUrl = clean;
+    localStorage.setItem(this.KEYS.API_URL, this.apiUrl);
     this.notifyStatus();
+    return true;
   }
 
   // -----------------------------
@@ -127,6 +192,14 @@ class CredibilityStorageApi {
       this.notifyStatus();
       return { ok: false, message: 'กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนทดสอบ' };
     }
+    if (!this.isValidGasUrl(targetUrl)) {
+      this.isCloudConnected = false;
+      this.notifyStatus();
+      return {
+        ok: false,
+        message: 'URL ต้องเป็นลิงก์ Google Apps Script Web App (https://script.google.com/macros/s/.../exec) เท่านั้น'
+      };
+    }
 
     try {
       const sep = targetUrl.includes('?') ? '&' : '?';
@@ -181,8 +254,10 @@ class CredibilityStorageApi {
         if (Array.isArray(json.data.sessions)) {
           localData.sessions = this.saveLocalSessions(json.data.sessions);
         }
-        if (json.data.settings) {
-          localData.settings = this.saveLocalSettings(json.data.settings);
+        if (json.data.settings && json.data.settings.questionsPerRound !== undefined) {
+          localData.settings = this.saveLocalSettings({
+            questionsPerRound: Number(json.data.settings.questionsPerRound) || 5
+          });
         }
         this.notifyStatus();
         return localData;
@@ -193,6 +268,55 @@ class CredibilityStorageApi {
       this.notifyStatus();
     }
     return localData;
+  }
+
+  async verifyAdminAndFetch(pin) {
+    const cleanPin = String(pin || '').trim();
+    const localSnapshot = () => ({
+      questions: this.getLocalQuestions(),
+      sessions: this.getLocalSessions(),
+      settings: this.getLocalSettings()
+    });
+
+    if (!this.hasApiUrl()) {
+      const expected = String(this.getLocalSettings().adminPin || '1234').trim();
+      if (cleanPin === expected) {
+        this.setActiveAdminPin(cleanPin);
+        return { ok: true, localOnly: true, data: localSnapshot() };
+      }
+      return { ok: false, unauthorized: true, message: 'รหัสผ่านครูไม่ถูกต้อง' };
+    }
+
+    const res = await this.postCloud({ action: 'getAdminData', adminPin: cleanPin });
+    if (res.ok) {
+      this.setActiveAdminPin(cleanPin);
+      if (res.data) {
+        if (Array.isArray(res.data.questions) && res.data.questions.length > 0) {
+          this.saveLocalQuestions(res.data.questions);
+        }
+        if (Array.isArray(res.data.sessions)) {
+          this.saveLocalSessions(res.data.sessions);
+        }
+        if (res.data.settings && res.data.settings.questionsPerRound !== undefined) {
+          this.saveLocalSettings({
+            questionsPerRound: Number(res.data.settings.questionsPerRound) || 5
+          });
+        }
+      }
+      return { ok: true, cloudOk: true, data: localSnapshot() };
+    }
+
+    if (res.unauthorized) {
+      return { ok: false, unauthorized: true, message: res.error || 'รหัสผ่านครูไม่ถูกต้อง' };
+    }
+
+    // Fallback when network/CORS fails temporarily
+    const localExpected = String(this.getLocalSettings().adminPin || '1234').trim();
+    if (cleanPin === localExpected) {
+      this.setActiveAdminPin(cleanPin);
+      return { ok: true, offlineFallback: true, data: localSnapshot() };
+    }
+    return { ok: false, message: 'รหัสผ่านไม่ถูกต้อง หรือไม่สามารถเชื่อมต่อ Cloud ได้' };
   }
 
   async postCloud(payload) {
@@ -211,7 +335,11 @@ class CredibilityStorageApi {
         this.notifyStatus();
         return { ok: true, data: json.data };
       }
-      throw new Error(json.message || 'Cloud error');
+      return {
+        ok: false,
+        unauthorized: json.code === 'UNAUTHORIZED',
+        error: json.message || 'Cloud error'
+      };
     } catch (err) {
       console.warn('Cloud POST error:', err);
       this.isCloudConnected = false;
@@ -236,28 +364,58 @@ class CredibilityStorageApi {
       list.push(q);
     }
     this.saveLocalQuestions(list);
-    const cloudRes = await this.postCloud({ action: 'saveQuestion', data: q });
-    return { questions: list, cloudOk: cloudRes.ok, localOnly: cloudRes.localOnly };
+    const cloudRes = await this.postCloud({
+      action: 'saveQuestion',
+      adminPin: this.activeAdminPin,
+      data: q
+    });
+    return {
+      questions: list,
+      cloudOk: cloudRes.ok,
+      localOnly: cloudRes.localOnly,
+      unauthorized: cloudRes.unauthorized
+    };
   }
 
   async removeQuestion(questionId) {
     const list = this.getLocalQuestions().filter((q) => q.id !== questionId);
     this.saveLocalQuestions(list);
-    const cloudRes = await this.postCloud({ action: 'deleteQuestion', id: questionId });
-    return { questions: list, cloudOk: cloudRes.ok };
+    const cloudRes = await this.postCloud({
+      action: 'deleteQuestion',
+      adminPin: this.activeAdminPin,
+      id: questionId
+    });
+    return { questions: list, cloudOk: cloudRes.ok, unauthorized: cloudRes.unauthorized };
   }
 
   async resetToDefaultQuestions() {
     const defaults = JSON.parse(JSON.stringify(window.DEFAULT_QUESTIONS || []));
     this.saveLocalQuestions(defaults);
-    const cloudRes = await this.postCloud({ action: 'resetQuestions', data: defaults });
-    return { questions: defaults, cloudOk: cloudRes.ok };
+    const cloudRes = await this.postCloud({
+      action: 'resetQuestions',
+      adminPin: this.activeAdminPin,
+      data: defaults
+    });
+    return { questions: defaults, cloudOk: cloudRes.ok, unauthorized: cloudRes.unauthorized };
   }
 
   async updateSettings(newSettings) {
-    const merged = this.saveLocalSettings(newSettings);
-    const cloudRes = await this.postCloud({ action: 'saveSettings', data: merged });
-    return { settings: merged, cloudOk: cloudRes.ok };
+    const patch = { ...(newSettings || {}) };
+    const merged = this.saveLocalSettings(patch);
+    const cloudRes = await this.postCloud({
+      action: 'saveSettings',
+      adminPin: this.activeAdminPin,
+      data: patch
+    });
+    if (patch.adminPin !== undefined && (cloudRes.ok || cloudRes.localOnly)) {
+      this.setActiveAdminPin(patch.adminPin);
+    }
+    return {
+      settings: merged,
+      cloudOk: cloudRes.ok,
+      localOnly: cloudRes.localOnly,
+      unauthorized: cloudRes.unauthorized
+    };
   }
 
   async saveStudentSession(sessionObj) {
@@ -269,8 +427,12 @@ class CredibilityStorageApi {
   async deleteStudentSession(sessionId) {
     const list = this.getLocalSessions().filter((s) => s.session_id !== sessionId);
     this.saveLocalSessions(list);
-    const cloudRes = await this.postCloud({ action: 'deleteSession', session_id: sessionId });
-    return { sessions: list, cloudOk: cloudRes.ok };
+    const cloudRes = await this.postCloud({
+      action: 'deleteSession',
+      adminPin: this.activeAdminPin,
+      session_id: sessionId
+    });
+    return { sessions: list, cloudOk: cloudRes.ok, unauthorized: cloudRes.unauthorized };
   }
 
   /**
@@ -296,7 +458,10 @@ class CredibilityStorageApi {
     ];
 
     const escapeCsv = (val) => {
-      const str = val === null || val === undefined ? '' : String(val);
+      let str = val === null || val === undefined ? '' : String(val);
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = "'" + str;
+      }
       if (/[",\n\r]/.test(str)) {
         return `"${str.replace(/"/g, '""')}"`;
       }
@@ -306,7 +471,7 @@ class CredibilityStorageApi {
     const rows = sessions.map((s) => {
       const items = Array.isArray(s.items) ? s.items : [];
       const doneCount = items.length;
-      const maxScore = (s.target_count || doneCount || 1) * 5;
+      const maxScore = (Number(s.target_count) || doneCount || 1) * 5;
       const totalScore = items.reduce((acc, it) => acc + (Number(it.total_score) || 0), 0);
       const pct = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
 

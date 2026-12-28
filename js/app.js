@@ -12,14 +12,61 @@
   let adminAuthenticated = false;
 
   // Active Student Quiz State
+  const ACTIVE_QUIZ_DRAFT_KEY = 'p6_pramern_active_quiz_draft_v1';
+
   let activeQuiz = {
     session: null,
     queue: [],
     currentIndex: 0,
     answers: { domain: '', author: '', date: '', source: '', purpose: '' },
     checkedCurrent: false,
-    openedRealSite: false
+    openedRealSite: false,
+    warnedNotOpened: false
   };
+
+  function saveActiveQuizDraft() {
+    try {
+      if (!activeQuiz.session || activeQuiz.session.status === 'finished') {
+        sessionStorage.removeItem(ACTIVE_QUIZ_DRAFT_KEY);
+        return;
+      }
+      const draft = {
+        session: activeQuiz.session,
+        queue: activeQuiz.queue,
+        currentIndex: activeQuiz.currentIndex,
+        answers: activeQuiz.answers,
+        checkedCurrent: activeQuiz.checkedCurrent,
+        openedRealSite: activeQuiz.openedRealSite
+      };
+      sessionStorage.setItem(ACTIVE_QUIZ_DRAFT_KEY, JSON.stringify(draft));
+    } catch (_) {}
+  }
+
+  function loadActiveQuizDraft() {
+    try {
+      const raw = sessionStorage.getItem(ACTIVE_QUIZ_DRAFT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        !parsed.session ||
+        parsed.session.status === 'finished' ||
+        !Array.isArray(parsed.queue) ||
+        parsed.queue.length === 0
+      ) {
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearActiveQuizDraft() {
+    try {
+      sessionStorage.removeItem(ACTIVE_QUIZ_DRAFT_KEY);
+    } catch (_) {}
+  }
 
   const CRITERIA_META = [
     { key: 'domain', num: 1, label: '1. โดเมนเว็บไซต์', correctField: 'domain_correct_answer' },
@@ -277,10 +324,15 @@
         };
         activeQuiz.queue = picked;
         activeQuiz.currentIndex = 0;
+        activeQuiz.answers = { domain: '', author: '', date: '', source: '', purpose: '' };
+        activeQuiz.checkedCurrent = false;
+        activeQuiz.openedRealSite = false;
+        activeQuiz.warnedNotOpened = false;
 
         window.soundFX.playPop();
         showQuizSubView('play');
         loadCurrentQuizWebsite();
+        saveActiveQuizDraft();
       });
     }
 
@@ -288,11 +340,16 @@
     const openRealSite = () => {
       const q = activeQuiz.queue[activeQuiz.currentIndex];
       if (!q || !q.website_url) return;
-      const url = /^https?:\/\//i.test(q.website_url) ? q.website_url : `https://${q.website_url}`;
+      const safeUrl = window.sanitizeHttpUrl(q.website_url);
+      if (!safeUrl) {
+        showToast('ลิงก์เว็บไซต์ไม่ถูกต้องหรือไม่ปลอดภัย', '⚠️');
+        return;
+      }
       window.soundFX.playOpenWeb();
-      window.open(url, '_blank', 'noopener,noreferrer');
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
 
       activeQuiz.openedRealSite = true;
+      activeQuiz.warnedNotOpened = false;
       const statusEl = document.getElementById('opened-site-status');
       const topBtn = document.getElementById('btn-open-real-top');
       if (statusEl) {
@@ -302,6 +359,7 @@
       if (topBtn) {
         topBtn.classList.remove('pulse-cta');
       }
+      saveActiveQuizDraft();
     };
 
     document.getElementById('btn-open-real-top')?.addEventListener('click', openRealSite);
@@ -343,6 +401,7 @@
           }
 
           updateChecklistJumpChips();
+          saveActiveQuizDraft();
         });
       });
     });
@@ -364,6 +423,7 @@
       if (activeQuiz.currentIndex + 1 < activeQuiz.queue.length) {
         activeQuiz.currentIndex += 1;
         loadCurrentQuizWebsite();
+        saveActiveQuizDraft();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         finalizeStudentMission();
@@ -375,6 +435,7 @@
       if (!activeQuiz.session) return;
       if (activeQuiz.session.items.length === 0) {
         if (confirm('ยังไม่ได้ส่งคำตอบเลย ต้องการกลับไปหน้าลงทะเบียนใช่ไหมครับ?')) {
+          clearActiveQuizDraft();
           showQuizSubView('register');
         }
         return;
@@ -449,24 +510,83 @@
     }
   }
 
-  function loadCurrentQuizWebsite() {
+  function applyGradedZoneVisuals(q, answers) {
+    let siteTotal = 0;
+    const scoresMap = {};
+
+    CRITERIA_META.forEach((meta) => {
+      const studentAns = answers[meta.key];
+      const correctAns = q[meta.correctField];
+      const isRight = studentAns === correctAns;
+      const pt = isRight ? 1 : 0;
+      scoresMap[`${meta.key}_score`] = pt;
+      siteTotal += pt;
+
+      const card = document.getElementById(`zone-card-${meta.key}`);
+      if (card) {
+        card.classList.remove('zone-answered');
+        card.classList.add(isRight ? 'zone-correct' : 'zone-wrong');
+      }
+
+      const badge = document.getElementById(`badge-status-${meta.key}`);
+      if (badge) {
+        badge.textContent = isRight ? '✅ ถูกต้อง (+1 คะแนน)' : `❌ เฉลยคือ "${correctAns}"`;
+        badge.style.color = isRight ? '#15803D' : '#BE123C';
+      }
+
+      document.querySelectorAll(`.choice-pills-group[data-criterion="${meta.key}"] .choice-pill`).forEach((pill) => {
+        pill.classList.add('locked');
+        const val = pill.getAttribute('data-value');
+        if (val === correctAns) {
+          pill.classList.add('correct-answer-highlight');
+        } else if (val === studentAns && !isRight) {
+          pill.classList.add('wrong-selected-highlight');
+        }
+      });
+
+      const fb = document.getElementById(`feedback-${meta.key}`);
+      if (fb) {
+        const explanation = window.getCriterionExplanation(q, meta.key);
+        fb.innerHTML = `
+          <strong>${isRight ? '🎯 เยี่ยมมาก!' : `💡 จุดสังเกต (เฉลย: ${escHtml(correctAns)}):`}</strong>
+          ${escHtml(explanation)}
+        `;
+        fb.classList.remove('hidden');
+      }
+    });
+
+    return { siteTotal, scoresMap };
+  }
+
+  function loadCurrentQuizWebsite(options = {}) {
+    const preserveDraft = Boolean(options && options.preserveDraft);
     const q = activeQuiz.queue[activeQuiz.currentIndex];
     if (!q) return;
 
-    activeQuiz.answers = { domain: '', author: '', date: '', source: '', purpose: '' };
-    activeQuiz.checkedCurrent = false;
-    activeQuiz.openedRealSite = false;
+    if (!preserveDraft) {
+      activeQuiz.answers = { domain: '', author: '', date: '', source: '', purpose: '' };
+      activeQuiz.checkedCurrent = false;
+      activeQuiz.openedRealSite = false;
+    }
+    activeQuiz.warnedNotOpened = false;
 
     renderMissionHeaderProgress();
 
-    // Reset open-site indicator
+    // Reset or restore open-site indicator
     const statusEl = document.getElementById('opened-site-status');
     const topBtn = document.getElementById('btn-open-real-top');
     if (statusEl) {
-      statusEl.textContent = '(กดเปิดดูเว็บจริงก่อนตอบนะ!)';
-      statusEl.style.color = '#B45309';
+      if (activeQuiz.openedRealSite) {
+        statusEl.textContent = '✓ เปิดดูเว็บไซต์จริงแล้ว';
+        statusEl.style.color = '#059669';
+      } else {
+        statusEl.textContent = '(กดเปิดดูเว็บจริงก่อนตอบนะ!)';
+        statusEl.style.color = '#B45309';
+      }
     }
-    if (topBtn) topBtn.classList.add('pulse-cta');
+    if (topBtn) {
+      topBtn.classList.toggle('pulse-cta', !activeQuiz.openedRealSite);
+    }
 
     // Render Simulated Browser URL & Titles
     const urlParts = window.parseUrlParts(q.website_url);
@@ -509,13 +629,68 @@
       });
     });
 
+    if (preserveDraft) {
+      CRITERIA_META.forEach(({ key }) => {
+        const val = activeQuiz.answers[key];
+        if (!val) return;
+        document.querySelectorAll(`.choice-pills-group[data-criterion="${key}"] .choice-pill`).forEach((pill) => {
+          pill.classList.toggle('selected', pill.getAttribute('data-value') === val);
+        });
+        const card = document.getElementById(`zone-card-${key}`);
+        if (card) card.classList.add('zone-answered');
+        const badge = document.getElementById(`badge-status-${key}`);
+        if (badge) {
+          badge.textContent = `✓ เลือก "${val}"`;
+          badge.style.color = '#059669';
+        }
+      });
+    }
+
     updateChecklistJumpChips();
 
     const callout = document.getElementById('round-score-callout');
-    if (callout) callout.classList.add('hidden');
+    const submitBtn = document.getElementById('btn-submit-website');
+    const nextBtn = document.getElementById('btn-next-website');
+    const nextLabel = document.getElementById('btn-next-website-label');
 
-    document.getElementById('btn-submit-website')?.classList.remove('hidden');
-    document.getElementById('btn-next-website')?.classList.add('hidden');
+    if (preserveDraft && activeQuiz.checkedCurrent) {
+      const { siteTotal } = applyGradedZoneVisuals(q, activeQuiz.answers);
+      const isLast = activeQuiz.currentIndex + 1 >= activeQuiz.queue.length;
+      if (callout) {
+        callout.textContent = `🎉 เว็บนี้ได้ ${siteTotal} / 5 คะแนน!`;
+        callout.classList.remove('hidden');
+      }
+      submitBtn?.classList.add('hidden');
+      if (nextBtn && nextLabel) {
+        nextLabel.textContent = isLast
+          ? 'ดูใบสรุปผลเกียรติบัตรนักสืบ!'
+          : `ไปเว็บไซต์ถัดไป (${activeQuiz.currentIndex + 2}/${activeQuiz.queue.length})`;
+        nextBtn.classList.remove('hidden');
+      }
+    } else {
+      if (callout) callout.classList.add('hidden');
+      submitBtn?.classList.remove('hidden');
+      nextBtn?.classList.add('hidden');
+    }
+  }
+
+  function restoreActiveQuizIfAny() {
+    const draft = loadActiveQuizDraft();
+    if (!draft) return;
+
+    const safeIdx = Math.min(Math.max(0, Number(draft.currentIndex) || 0), draft.queue.length - 1);
+    activeQuiz.session = draft.session;
+    activeQuiz.queue = draft.queue;
+    activeQuiz.currentIndex = safeIdx;
+    activeQuiz.answers = draft.answers || { domain: '', author: '', date: '', source: '', purpose: '' };
+    activeQuiz.checkedCurrent = Boolean(draft.checkedCurrent);
+    activeQuiz.openedRealSite = Boolean(draft.openedRealSite);
+    activeQuiz.warnedNotOpened = false;
+
+    switchMainTab('test');
+    showQuizSubView('play');
+    loadCurrentQuizWebsite({ preserveDraft: true });
+    showToast('กู้คืนภารกิจที่ทำค้างไว้เรียบร้อยแล้วครับ', '🔄');
   }
 
   async function handleCheckCurrentWebsite() {
@@ -533,53 +708,21 @@
       }
     }
 
+    // Gentle reminder if real site wasn't opened yet
+    if (!activeQuiz.openedRealSite && !activeQuiz.warnedNotOpened) {
+      activeQuiz.warnedNotOpened = true;
+      window.soundFX.playClick();
+      const topBtn = document.getElementById('btn-open-real-top');
+      if (topBtn) {
+        topBtn.classList.add('pulse-cta');
+        topBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showToast('แนะนำให้กดเปิดดูเว็บไซต์จริงก่อนส่งนะครับ (กดส่งอีกครั้งเพื่อยืนยัน)', '🌐');
+      return;
+    }
+
     activeQuiz.checkedCurrent = true;
-    let siteTotal = 0;
-    const scoresMap = {};
-
-    CRITERIA_META.forEach((meta) => {
-      const studentAns = activeQuiz.answers[meta.key];
-      const correctAns = q[meta.correctField];
-      const isRight = studentAns === correctAns;
-      const pt = isRight ? 1 : 0;
-      scoresMap[`${meta.key}_score`] = pt;
-      siteTotal += pt;
-
-      // Update Zone Visual State
-      const card = document.getElementById(`zone-card-${meta.key}`);
-      if (card) {
-        card.classList.remove('zone-answered');
-        card.classList.add(isRight ? 'zone-correct' : 'zone-wrong');
-      }
-
-      const badge = document.getElementById(`badge-status-${meta.key}`);
-      if (badge) {
-        badge.textContent = isRight ? '✅ ถูกต้อง (+1 คะแนน)' : `❌ เฉลยคือ "${correctAns}"`;
-        badge.style.color = isRight ? '#15803D' : '#BE123C';
-      }
-
-      // Highlight buttons
-      document.querySelectorAll(`.choice-pills-group[data-criterion="${meta.key}"] .choice-pill`).forEach((pill) => {
-        pill.classList.add('locked');
-        const val = pill.getAttribute('data-value');
-        if (val === correctAns) {
-          pill.classList.add('correct-answer-highlight');
-        } else if (val === studentAns && !isRight) {
-          pill.classList.add('wrong-selected-highlight');
-        }
-      });
-
-      // Show Explanation inside Zone
-      const fb = document.getElementById(`feedback-${meta.key}`);
-      if (fb) {
-        const explanation = window.getCriterionExplanation(q, meta.key);
-        fb.innerHTML = `
-          <strong>${isRight ? '🎯 เยี่ยมมาก!' : `💡 จุดสังเกต (เฉลย: ${escHtml(correctAns)}):`}</strong>
-          ${escHtml(explanation)}
-        `;
-        fb.classList.remove('hidden');
-      }
-    });
+    const { siteTotal, scoresMap } = applyGradedZoneVisuals(q, activeQuiz.answers);
 
     window.soundFX.playCheckResult(siteTotal);
 
@@ -629,6 +772,7 @@
     }
 
     // Persist progress immediately (no lost progress even if tab closes!)
+    saveActiveQuizDraft();
     const saveRes = await window.storageApi.saveStudentSession(activeQuiz.session);
     sessions = saveRes.sessions;
     showToast(`ตรวจเรียบร้อย! ได้ ${siteTotal}/5 คะแนน ลองอ่านคำอธิบายในแต่ละจุดดูนะ`, '✨');
@@ -638,6 +782,7 @@
     if (!activeQuiz.session) return;
     activeQuiz.session.status = 'finished';
     activeQuiz.session.updated_at = new Date().toISOString();
+    clearActiveQuizDraft();
 
     const saveRes = await window.storageApi.saveStudentSession(activeQuiz.session);
     sessions = saveRes.sessions;
@@ -650,10 +795,12 @@
 
   function renderCertificateSummary(s, saveRes) {
     const items = s.items || [];
-    const doneCount = items.length || 1;
-    const maxScore = doneCount * 5;
+    const doneCount = items.length;
+    const skillDenom = Math.max(doneCount, 1);
+    const targetCount = Number(s.target_count) || skillDenom;
+    const maxScore = targetCount * 5;
     const totalScore = items.reduce((acc, it) => acc + (Number(it.total_score) || 0), 0);
-    const pct = Math.round((totalScore / maxScore) * 100);
+    const pct = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
 
     let rankIcon = '🌱';
     let rankTitle = 'นักสืบเว็บไซต์ฝึกหัดไฟแรง!';
@@ -675,8 +822,9 @@
     document.getElementById('cert-rank-icon').textContent = rankIcon;
     document.getElementById('cert-stars').textContent = stars;
     document.getElementById('cert-rank-title').textContent = rankTitle;
+    const progressNote = doneCount < targetCount ? ` • ทำไป ${doneCount}/${targetCount} เว็บ` : '';
     document.getElementById('cert-student-info').textContent =
-      `${s.student_name} • ชั้น ${s.student_class} เลขที่ ${s.student_number}`;
+      `${s.student_name} • ชั้น ${s.student_class} เลขที่ ${s.student_number}${progressNote}`;
     document.getElementById('cert-total-score').textContent = `${totalScore} / ${maxScore} คะแนน (${pct}%)`;
 
     const syncEl = document.getElementById('cert-sync-status');
@@ -695,13 +843,13 @@
     if (skillWrap) {
       skillWrap.innerHTML = CRITERIA_META.map((m) => {
         const got = items.reduce((acc, it) => acc + (Number(it[`${m.key}_score`]) || 0), 0);
-        const skillPct = Math.round((got / doneCount) * 100);
+        const skillPct = Math.round((got / skillDenom) * 100);
         const barColor = skillPct >= 75 ? '#10B981' : skillPct >= 50 ? '#F59E0B' : '#F43F5E';
         return `
           <div class="skill-stat-item">
             <div style="display:flex; justify-content:space-between; font-size:0.88rem; font-weight:700;">
               <span>${escHtml(m.label)}</span>
-              <span>${got}/${doneCount} (${skillPct}%)</span>
+              <span>${got}/${skillDenom} (${skillPct}%)</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width:${skillPct}%; background:${barColor};"></div>
@@ -736,27 +884,52 @@
     const pinInput = document.getElementById('admin-pin-input');
     const errEl = document.getElementById('admin-login-err');
 
-    loginForm?.addEventListener('submit', (e) => {
+    loginForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = (pinInput.value || '').trim();
-      if (val === String(settings.adminPin || '1234')) {
-        adminAuthenticated = true;
-        pinInput.value = '';
-        errEl?.classList.add('hidden');
-        document.getElementById('admin-login-box')?.classList.add('hidden');
-        document.getElementById('admin-panel-box')?.classList.remove('hidden');
-        window.soundFX.playPop();
-        renderAdminScores();
-        renderAdminQuestions();
-        syncCloudTabInputs();
-      } else {
-        errEl?.classList.remove('hidden');
-        showToast('รหัสผ่านไม่ถูกต้อง', '❌');
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await window.storageApi.verifyAdminAndFetch(val);
+        if (res.ok) {
+          adminAuthenticated = true;
+          questions = res.data.questions;
+          sessions = res.data.sessions;
+          settings = res.data.settings;
+          updateRoundCountDisplays();
+
+          pinInput.value = '';
+          errEl?.classList.add('hidden');
+          document.getElementById('admin-login-box')?.classList.add('hidden');
+          document.getElementById('admin-panel-box')?.classList.remove('hidden');
+          window.soundFX.playPop();
+          renderAdminScores();
+          renderAdminQuestions();
+          syncCloudTabInputs();
+          if (res.offlineFallback) {
+            showToast('เข้าสู่ระบบด้วยข้อมูลในเครื่อง (เชื่อมต่อ Cloud ไม่สำเร็จ)', 'ℹ️');
+          }
+        } else {
+          if (errEl) {
+            errEl.textContent = res.message || 'รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง';
+            errEl.classList.remove('hidden');
+          }
+          showToast(res.message || 'รหัสผ่านไม่ถูกต้อง', '❌');
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
     document.getElementById('btn-admin-logout')?.addEventListener('click', () => {
       adminAuthenticated = false;
+      window.storageApi.clearActiveAdminPin();
+      window.storageApi.clearCachedSessionsIfCloud();
+      if (window.storageApi.hasApiUrl()) {
+        sessions = [];
+        const tbody = document.getElementById('admin-scores-tbody');
+        if (tbody) tbody.innerHTML = '';
+      }
       document.getElementById('admin-panel-box')?.classList.add('hidden');
       document.getElementById('admin-login-box')?.classList.remove('hidden');
     });
@@ -786,6 +959,27 @@
 
     document.getElementById('btn-refresh-cloud')?.addEventListener('click', async () => {
       showToast('กำลังซิงก์ข้อมูลล่าสุด...', '🔄');
+      if (adminAuthenticated && window.storageApi.activeAdminPin) {
+        const res = await window.storageApi.verifyAdminAndFetch(window.storageApi.activeAdminPin);
+        if (res.ok) {
+          questions = res.data.questions;
+          sessions = res.data.sessions;
+          settings = res.data.settings;
+          updateRoundCountDisplays();
+          renderAdminScores();
+          renderAdminQuestions();
+          showToast(res.offlineFallback ? 'แสดงข้อมูลในเครื่อง (Cloud ไม่ตอบสนอง)' : 'อัปเดตข้อมูลล่าสุดเรียบร้อย!', res.offlineFallback ? 'ℹ️' : '✓');
+          return;
+        }
+        if (res.unauthorized) {
+          adminAuthenticated = false;
+          window.storageApi.clearActiveAdminPin();
+          document.getElementById('admin-panel-box')?.classList.add('hidden');
+          document.getElementById('admin-login-box')?.classList.remove('hidden');
+          showToast('รหัสผ่านครูหมดอายุหรือไม่ตรง กรุณาเข้าสู่ระบบใหม่', '⚠️');
+          return;
+        }
+      }
       const data = await window.storageApi.syncInitialData();
       questions = data.questions;
       sessions = data.sessions;
@@ -812,7 +1006,8 @@
       const res = await window.storageApi.updateSettings({ questionsPerRound: count });
       settings = res.settings;
       updateRoundCountDisplays();
-      showToast(`ตั้งค่าสุ่มรอบละ ${count} เว็บไซต์แล้ว`, '✓');
+      const label = count >= 999 ? 'ตั้งค่าสุ่มทุกเว็บไซต์ในคลังแล้ว' : `ตั้งค่าสุ่มรอบละ ${count} เว็บไซต์แล้ว`;
+      showToast(label, '✓');
     });
 
     // Question CRUD Form
@@ -820,18 +1015,32 @@
       e.preventDefault();
       const editId = document.getElementById('q-edit-id').value.trim();
       const existing = editId ? questions.find((x) => x.id === editId) : null;
+      const rawUrl = document.getElementById('q-url-input').value.trim();
+      const safeUrl = window.sanitizeHttpUrl(rawUrl);
+      if (!safeUrl) {
+        showToast('กรุณากรอก URL ที่ขึ้นต้นด้วย http:// หรือ https:// เท่านั้น', '⚠️');
+        return;
+      }
 
       const qObj = {
         id: editId || '',
         question_title: document.getElementById('q-title-input').value.trim(),
-        website_url: document.getElementById('q-url-input').value.trim(),
+        website_url: safeUrl,
         domain_correct_answer: document.getElementById('q-ans-domain').value,
         author_correct_answer: document.getElementById('q-ans-author').value,
         date_correct_answer: document.getElementById('q-ans-date').value,
         source_correct_answer: document.getElementById('q-ans-source').value,
         purpose_correct_answer: document.getElementById('q-ans-purpose').value,
-        notes: existing && existing.notes ? existing.notes : {}
+        notes: existing && existing.notes ? { ...existing.notes } : {}
       };
+
+      if (existing) {
+        CRITERIA_META.forEach((meta) => {
+          if (existing[meta.correctField] !== qObj[meta.correctField]) {
+            delete qObj.notes[meta.key];
+          }
+        });
+      }
 
       const res = await window.storageApi.upsertQuestion(qObj);
       questions = res.questions;
@@ -856,6 +1065,13 @@
     document.getElementById('btn-save-test-gas')?.addEventListener('click', async () => {
       const url = document.getElementById('gas-url-input').value.trim();
       const resultText = document.getElementById('gas-test-result');
+      if (url && !window.storageApi.isValidGasUrl(url)) {
+        if (resultText) {
+          resultText.textContent = 'URL ต้องเป็นลิงก์ Google Apps Script Web App (https://script.google.com/macros/s/.../exec) เท่านั้น';
+          resultText.style.color = '#E11D48';
+        }
+        return;
+      }
       window.storageApi.setApiUrl(url);
       if (resultText) {
         resultText.textContent = 'กำลังทดสอบการเชื่อมต่อ...';
@@ -867,6 +1083,26 @@
         resultText.style.color = res.ok ? '#059669' : '#E11D48';
       }
       if (res.ok) {
+        if (adminAuthenticated && window.storageApi.activeAdminPin) {
+          const adminSync = await window.storageApi.verifyAdminAndFetch(window.storageApi.activeAdminPin);
+          if (adminSync.ok) {
+            questions = adminSync.data.questions;
+            sessions = adminSync.data.sessions;
+            settings = adminSync.data.settings;
+            updateRoundCountDisplays();
+            renderAdminScores();
+            renderAdminQuestions();
+            return;
+          }
+          if (adminSync.unauthorized) {
+            adminAuthenticated = false;
+            window.storageApi.clearActiveAdminPin();
+            document.getElementById('admin-panel-box')?.classList.add('hidden');
+            document.getElementById('admin-login-box')?.classList.remove('hidden');
+            showToast('เชื่อมต่อชีตแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านครูของชีตนี้', '🔑');
+            return;
+          }
+        }
         const synced = await window.storageApi.syncInitialData();
         questions = synced.questions;
         sessions = synced.sessions;
@@ -874,6 +1110,25 @@
         updateRoundCountDisplays();
         renderAdminScores();
         renderAdminQuestions();
+      }
+    });
+
+    document.getElementById('btn-copy-share-link')?.addEventListener('click', async () => {
+      if (!window.storageApi.hasApiUrl()) {
+        showToast('กรุณาวางและบันทึก Web App URL ก่อนคัดลอกลิงก์ครับ', '⚠️');
+        return;
+      }
+      const shareUrl = window.storageApi.getShareableStudentUrl();
+      if (!shareUrl) {
+        showToast('ใช้งานได้เมื่อเปิดเว็บบน http:// หรือ https:// (เช่น GitHub Pages)', 'ℹ️');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        window.soundFX.playClick();
+        showToast('คัดลอกลิงก์แจกนักเรียน (เชื่อมชีตอัตโนมัติ) เรียบร้อย!', '📋');
+      } catch (_) {
+        prompt('คัดลอกลิงก์นี้ไปแจกนักเรียน:', shareUrl);
       }
     });
 
@@ -1125,6 +1380,10 @@
     questions.forEach((q, idx) => {
       const card = document.createElement('div');
       card.style = 'background:#FFFFFF; border:2px solid var(--border-ink); border-radius:14px; padding:13px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;';
+      const safeHref = window.sanitizeHttpUrl(q.website_url);
+      const openLinkHtml = safeHref
+        ? `<a href="${escHtml(safeHref)}" target="_blank" rel="noopener noreferrer" class="btn-cartoon btn-white btn-sm">🌐 เปิดเว็บ</a>`
+        : `<button type="button" class="btn-cartoon btn-white btn-sm" disabled title="URL ไม่ถูกต้อง">🌐 ลิงก์เสีย</button>`;
 
       card.innerHTML = `
         <div style="flex:1; min-width:240px;">
@@ -1139,7 +1398,7 @@
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <a href="${escHtml(q.website_url)}" target="_blank" rel="noopener noreferrer" class="btn-cartoon btn-white btn-sm">🌐 เปิดเว็บ</a>
+          ${openLinkHtml}
           <button type="button" class="btn-cartoon btn-yellow btn-sm btn-edit-q">แก้ไข</button>
           <button type="button" class="btn-cartoon btn-rose btn-sm btn-del-q">ลบ</button>
         </div>
@@ -1197,6 +1456,7 @@
     sessions = initial.sessions;
     settings = initial.settings;
     updateRoundCountDisplays();
+    restoreActiveQuizIfAny();
   }
 
   document.addEventListener('DOMContentLoaded', boot);

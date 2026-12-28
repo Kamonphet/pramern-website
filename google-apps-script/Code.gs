@@ -88,22 +88,41 @@ function setupDatabase() {
   }
 }
 
+function ensureSheetsExist() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const names = [SHEET_QUESTIONS, SHEET_SCORES, SHEET_SETTINGS];
+  const allReady = names.every((name) => {
+    const sh = ss.getSheetByName(name);
+    return sh && sh.getLastRow() > 0;
+  });
+  if (!allReady) {
+    setupDatabase();
+  }
+}
+
+function verifyAdminPin(providedPin) {
+  const expected = String(readSettings().adminPin || '1234').trim();
+  return String(providedPin || '').trim() === expected;
+}
+
 function doGet(e) {
   try {
-    setupDatabase();
+    ensureSheetsExist();
     const action = (e.parameter && e.parameter.action) || 'ping';
 
     if (action === 'ping') {
       return jsonOut({ status: 'success', message: 'P6 Website Credibility API Ready!' });
     }
 
-    if (action === 'getInitData') {
+    if (action === 'getInitData' || action === 'getPublicData') {
+      const cfg = readSettings();
       return jsonOut({
         status: 'success',
         data: {
           questions: readQuestions(),
-          sessions: readSessions(),
-          settings: readSettings()
+          settings: {
+            questionsPerRound: cfg.questionsPerRound
+          }
         }
       });
     }
@@ -118,9 +137,42 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    setupDatabase();
+    ensureSheetsExist();
     const payload = JSON.parse((e.postData && e.postData.contents) || '{}');
     const action = payload.action || '';
+
+    const adminActions = [
+      'getAdminData',
+      'saveQuestion',
+      'deleteQuestion',
+      'resetQuestions',
+      'saveSettings',
+      'deleteSession'
+    ];
+
+    if (adminActions.indexOf(action) !== -1) {
+      if (!verifyAdminPin(payload.adminPin)) {
+        return jsonOut({
+          status: 'error',
+          code: 'UNAUTHORIZED',
+          message: 'รหัสผ่านครูไม่ถูกต้อง'
+        });
+      }
+    }
+
+    if (action === 'getAdminData') {
+      const cfg = readSettings();
+      return jsonOut({
+        status: 'success',
+        data: {
+          questions: readQuestions(),
+          sessions: readSessions(),
+          settings: {
+            questionsPerRound: cfg.questionsPerRound
+          }
+        }
+      });
+    }
 
     if (action === 'saveQuestion') {
       upsertQuestionRow(payload.data);
@@ -152,7 +204,14 @@ function doPost(e) {
     }
 
     if (action === 'upsertSession') {
-      upsertSessionRow(payload.data);
+      const s = payload.data;
+      if (!s || !s.session_id || !s.student_name || !Array.isArray(s.items)) {
+        return jsonOut({ status: 'error', message: 'ข้อมูลผลการประเมินไม่ครบถ้วน' });
+      }
+      if (String(s.session_id).length > 80 || String(s.student_name).length > 120 || s.items.length > 50) {
+        return jsonOut({ status: 'error', message: 'ขนาดข้อมูลผลการประเมินเกินขอบเขตที่กำหนด' });
+      }
+      upsertSessionRow(s);
       return jsonOut({ status: 'success' });
     }
 
@@ -294,12 +353,21 @@ function readSettings() {
 }
 
 function writeSettings(cfg) {
+  const current = readSettings();
+  const merged = {
+    questionsPerRound: (cfg && cfg.questionsPerRound !== undefined && cfg.questionsPerRound !== '')
+      ? (Number(cfg.questionsPerRound) || 5)
+      : current.questionsPerRound,
+    adminPin: (cfg && cfg.adminPin !== undefined && String(cfg.adminPin).trim() !== '')
+      ? String(cfg.adminPin).trim()
+      : current.adminPin
+  };
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SETTINGS);
   if (sheet.getLastRow() > 1) {
     sheet.deleteRows(2, sheet.getLastRow() - 1);
   }
-  sheet.appendRow(['questionsPerRound', String(cfg.questionsPerRound || 5)]);
-  sheet.appendRow(['adminPin', String(cfg.adminPin || '1234')]);
+  sheet.appendRow(['questionsPerRound', String(merged.questionsPerRound || 5)]);
+  sheet.appendRow(['adminPin', String(merged.adminPin || '1234')]);
 }
 
 function deleteRowByFirstCol(sheetName, idVal) {
@@ -316,16 +384,76 @@ function deleteRowByFirstCol(sheetName, idVal) {
 
 function seedDefaultQuestions(sheet) {
   const defaults = [
-    ['q_01_thairath', 'เว็บไซต์ข่าวไทยรัฐ (ข่าวกีฬา)', 'https://www.thairath.co.th/sport/others/2897702', 'น้อย', 'มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', '{}'],
-    ['q_02_school', 'เว็บไซต์โรงเรียนสตรีวิทยา ๓', 'https://satriwit3.ac.th/?p=1530', 'มาก', 'มี', 'ทันสมัย', 'ไม่มี', 'เกี่ยวกับการศึกษา', '{}'],
-    ['q_03_wikipedia', 'สารานุกรมวิกิพีเดีย: ลิซ่า (แร็ปเปอร์)', 'https://th.wikipedia.org/wiki/ลิซ่า_(แร็ปเปอร์)', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'มี', 'อื่น ๆ', '{}'],
-    ['q_04_depa', 'โครงการ depa ESPORTS', 'https://www.depa.or.th/th/article-view/20241105_01', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', '{}'],
-    ['q_05_cofact', 'เจาะลึกประเด็น Generative AI และข่าวลวง', 'https://blog.cofact.org/th/gen-ai-670117/', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'มี', 'อื่น ๆ', '{}'],
-    ['q_06_thematter', 'บทความเรื่องการเรียนประวัติศาสตร์', 'https://thematter.co/social/history-learning-thongchai-winichakul/80130', 'น้อย', 'มี', 'ล้าสมัย', 'มี', 'เกี่ยวกับการศึกษา', '{}'],
-    ['q_07_expedia', 'เที่ยวกรุงเทพ มหานครแห่งสีสัน', 'https://www.expedia.co.th/stories/read-all/15021/', 'น้อย', 'ไม่มี', 'ล้าสมัย', 'ไม่มี', 'อื่น ๆ', '{}'],
-    ['q_08_sanook', 'วิวัฒนาการของ iPhone', 'https://www.sanook.com/hitech/1401905/', 'น้อย', 'ไม่มี', 'ล้าสมัย', 'ไม่มี', 'เกี่ยวกับการค้าขาย', '{}'],
-    ['q_09_moph', 'สบยช. เตือนสุราส่งผลต่อร่างกายของเด็ก', 'https://pr.moph.go.th/online/index/news/306528', 'มาก', 'มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', '{}'],
-    ['q_10_ihavecpu', 'ฮาร์ดดิสก์โน๊ตบุ๊คคืออะไร', 'https://ihavecpu.com/blog/1453', 'น้อย', 'ไม่มี', 'ทันสมัย', 'ไม่มี', 'เกี่ยวกับการศึกษา', '{}']
+    ['q_01_thairath', 'เว็บไซต์ข่าวไทยรัฐ (ข่าวกีฬา)', 'https://www.thairath.co.th/sport/others/2897702', 'น้อย', 'มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .co.th เป็นของบริษัทเอกชนเชิงพาณิชย์ แม้เป็นสำนักข่าวที่คุ้นชื่อ แต่ตามเกณฑ์นามสกุลโดเมนจึงจัดอยู่ในระดับ "น้อย"',
+      author: 'บริเวณหัวข่าวระบุชื่อทีมข่าว/ผู้เขียนเจ้าของเนื้อหาไว้ชัดเจน',
+      date: 'มีระบุวันเดือนปีและเวลาที่เผยแพร่ข่าวชัดเจนและเป็นข่าวช่วงไม่เกิน 2–3 ปี',
+      source: 'เป็นรายงานข่าวทั่วไป ท้ายบทความไม่มีส่วนระบุรายการบรรณานุกรมหรือแหล่งอ้างอิงวิชาการ',
+      purpose: 'มุ่งรายงานข่าวสารเหตุการณ์กีฬาให้ผู้อ่านทราบ จึงจัดเป็น "อื่น ๆ (ข่าวสาร/ประชาสัมพันธ์)"'
+    })],
+    ['q_02_school', 'เว็บไซต์โรงเรียนสตรีวิทยา ๓', 'https://satriwit3.ac.th/?p=1530', 'มาก', 'มี', 'ทันสมัย', 'ไม่มี', 'เกี่ยวกับการศึกษา', JSON.stringify({
+      domain: 'นามสกุล .ac.th เป็นโดเมนของสถาบันการศึกษาในประเทศไทย จึงมีความน่าเชื่อถือระดับ "มาก"',
+      author: 'มีการระบุผู้โพสต์/หน่วยงานภายในโรงเรียนผู้รับผิดชอบเนื้อหาไว้บนหน้าเว็บ',
+      date: 'ระบุวันที่เผยแพร่ข้อมูลในยุคปัจจุบัน ไม่เกินเกณฑ์ 2–3 ปี',
+      source: 'เป็นข่าว/ข้อมูลจากทางโรงเรียนโดยตรง ไม่ได้ใส่หัวข้อเอกสารอ้างอิงท้ายหน้า',
+      purpose: 'เป็นเนื้อหาของสถานศึกษาที่เผยแพร่ข้อมูลด้านการเรียนและกิจกรรมทางการศึกษา'
+    })],
+    ['q_03_wikipedia', 'สารานุกรมวิกิพีเดีย: ลิซ่า (แร็ปเปอร์)', 'https://th.wikipedia.org/wiki/ลิซ่า_(แร็ปเปอร์)', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .org เป็นขององค์กรไม่แสวงผลกำไร แต่วิกิพีเดียเปิดให้คนทั่วไปร่วมแก้ไขได้ จึงมีความน่าเชื่อถือระดับ "ปานกลาง"',
+      author: 'บนหน้าบทความไม่ปรากฏชื่อ-นามสกุลผู้เขียนคนใดคนหนึ่งชัดเจน เพราะเขียนร่วมกันหลายคน',
+      date: 'มีการอัปเดตข้อมูลและระบุวันแก้ไขล่าสุดท้ายหน้าอย่างสม่ำเสมอ ทันสมัย',
+      source: 'ด้านล่างบทความมีหัวข้อ "อ้างอิง" รวบรวมลิงก์ข่าวและแหล่งข้อมูลต้นทางจำนวนมาก',
+      purpose: 'เป็นการรวบรวมประวัติศิลปินและข้อมูลทั่วไปในวงการบันเทิง จึงจัดอยู่ในหมวด "อื่น ๆ"'
+    })],
+    ['q_04_depa', 'โครงการ depa ESPORTS', 'https://www.depa.or.th/th/article-view/20241105_01', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .or.th เป็นองค์กรไม่แสวงหากำไร/องค์การมหาชน ตามเกณฑ์นามสกุลโดเมนจึงจัดอยู่ในระดับ "ปานกลาง"',
+      author: 'ในหน้าบทความไม่ได้ระบุชื่อ-นามสกุลผู้เขียนบทความเป็นรายบุคคล',
+      date: 'ระบุวันที่เผยแพร่ช่วงปลายปี 2024 (พ.ศ. 2567) ซึ่งยังทันสมัย ไม่เกิน 2–3 ปี',
+      source: 'เป็นข่าวประชาสัมพันธ์โครงการของหน่วยงานเอง ไม่มีส่วนอ้างอิงแหล่งข้อมูลอื่นท้ายบทความ',
+      purpose: 'มุ่งประชาสัมพันธ์ข่าวสารและกิจกรรมโครงการให้บุคคลทั่วไปทราบ จึงตอบ "อื่น ๆ"'
+    })],
+    ['q_05_cofact', 'เจาะลึกประเด็น Generative AI และข่าวลวง', 'https://blog.cofact.org/th/gen-ai-670117/', 'ปานกลาง', 'ไม่มี', 'ทันสมัย', 'มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .org เป็นขององค์กรภาคประชาสังคมไม่แสวงหากำไร (Cofact) จัดอยู่ในระดับ "ปานกลาง"',
+      author: 'ไม่ได้ระบุชื่อ-นามสกุลผู้เขียนบทความรายบุคคลชัดเจน (แสดงเพียงนามแฝงระบบ/กองบรรณาธิการ)',
+      date: 'เผยแพร่เมื่อปี 2024 (พ.ศ. 2567) ข้อมูลยังมีความทันสมัย',
+      source: 'มีการแนบลิงก์ที่มาและอ้างอิงแหล่งข่าวต่างประเทศไว้ในเนื้อหา/ท้ายบทความชัดเจน',
+      purpose: 'เป็นการสรุปข่าวสารและรณรงค์รู้เท่าทันสื่อในประเด็นสาธารณะ จึงจัดอยู่ในกลุ่ม "อื่น ๆ"'
+    })],
+    ['q_06_thematter', 'บทความเรื่องการเรียนประวัติศาสตร์', 'https://thematter.co/social/history-learning-thongchai-winichakul/80130', 'น้อย', 'มี', 'ล้าสมัย', 'มี', 'เกี่ยวกับการศึกษา', JSON.stringify({
+      domain: 'นามสกุล .co เป็นโดเมนเชิงพาณิชย์ของสื่อเอกชน จึงจัดอยู่ในระดับความน่าเชื่อถือโดเมน "น้อย"',
+      author: 'ระบุชื่อผู้เขียนบทความพร้อมประวัติความเชี่ยวชาญไว้ชัดเจนมาก',
+      date: 'บทความเผยแพร่มาหลายปีแล้ว (เกินเกณฑ์ 2–3 ปี) จึงจัดว่า "ล้าสมัย"',
+      source: 'ท้ายบทความมีการอ้างอิงเอกสารและแหล่งข้อมูลประกอบ',
+      purpose: 'เนื้อหาอธิบายแนวคิดและมุมมองด้านการจัดการเรียนการสอนวิชาประวัติศาสตร์ จึงตอบ "เกี่ยวกับการศึกษา"'
+    })],
+    ['q_07_expedia', 'เที่ยวกรุงเทพ มหานครแห่งสีสัน', 'https://www.expedia.co.th/stories/read-all/15021/', 'น้อย', 'ไม่มี', 'ล้าสมัย', 'ไม่มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .co.th เป็นเว็บไซต์บริษัทเอกชน (Expedia) จึงจัดอยู่ในระดับ "น้อย"',
+      author: 'ไม่ปรากฏชื่อ-นามสกุลผู้เขียนบทความชัดเจน',
+      date: 'เป็นบทความเก่าสะสมมานานหลายปี (หรือไม่มีวันที่อัปเดตปัจจุบัน) จึงจัดว่า "ล้าสมัย"',
+      source: 'ไม่มีการอ้างอิงแหล่งข้อมูลที่มาท้ายบทความ',
+      purpose: 'เป็นบทความแนะนำสถานที่ท่องเที่ยวและไลฟ์สไตล์ทั่วไป จึงจัดเป็น "อื่น ๆ"'
+    })],
+    ['q_08_sanook', 'วิวัฒนาการของ iPhone', 'https://www.sanook.com/hitech/1401905/', 'น้อย', 'ไม่มี', 'ล้าสมัย', 'ไม่มี', 'เกี่ยวกับการค้าขาย', JSON.stringify({
+      domain: 'นามสกุล .com เป็นโดเมนเชิงพาณิชย์ทั่วไป จึงจัดอยู่ในระดับ "น้อย"',
+      author: 'ไม่ระบุชื่อ-นามสกุลจริงของผู้เขียนรายบุคคล',
+      date: 'บทความเผยแพร่ไว้นานเกิน 3 ปี ข้อมูลรุ่น iPhone ไม่ใช่ปัจจุบันแล้ว จึงจัดว่า "ล้าสมัย"',
+      source: 'ไม่มีส่วนระบุรายการเอกสารหรือแหล่งอ้างอิงที่มาชัดเจน',
+      purpose: 'เป็นบทความแนะนำผลิตภัณฑ์สินค้าไอทีเชิงพาณิชย์ จึงจัดเป็น "เกี่ยวกับการค้าขาย"'
+    })],
+    ['q_09_moph', 'สบยช. เตือนสุราส่งผลต่อร่างกายของเด็ก', 'https://pr.moph.go.th/online/index/news/306528', 'มาก', 'มี', 'ทันสมัย', 'ไม่มี', 'อื่น ๆ', JSON.stringify({
+      domain: 'นามสกุล .go.th เป็นเว็บไซต์ทางการของหน่วยงานรัฐบาล (กระทรวงสาธารณสุข) มีความน่าเชื่อถือ "มาก"',
+      author: 'ระบุชื่อผู้ให้ข้อมูล (รองอธิบดี/ผู้อำนวยการสถาบัน) และสำนักสารนิเทศผู้จัดทำข่าวชัดเจน',
+      date: 'ระบุวันเดือนปีที่เผยแพร่ข่าวสารในยุคปัจจุบัน ไม่เกิน 2–3 ปี',
+      source: 'เป็นประกาศข่าวประชาสัมพันธ์จากหน่วยงานต้นสังกัดโดยตรง ไม่มีส่วนบรรณานุกรมแยกท้ายข่าว',
+      purpose: 'เป็นการแจ้งข่าวประชาสัมพันธ์และเตือนภัยสุขภาพประชาชน จึงจัดอยู่ในหมวด "อื่น ๆ"'
+    })],
+    ['q_10_ihavecpu', 'ฮาร์ดดิสก์โน๊ตบุ๊คคืออะไร', 'https://ihavecpu.com/blog/1453', 'น้อย', 'ไม่มี', 'ทันสมัย', 'ไม่มี', 'เกี่ยวกับการศึกษา', JSON.stringify({
+      domain: 'นามสกุล .com เป็นเว็บไซต์ร้านค้าเอกชน จึงจัดระดับความน่าเชื่อถือจากโดเมนเป็น "น้อย"',
+      author: 'ไม่ปรากฏชื่อ-นามสกุลผู้เขียนบทความชัดเจน',
+      date: 'วันที่เผยแพร่บทความยังอยู่ในเกณฑ์ปัจจุบัน ไม่เกิน 2–3 ปี',
+      source: 'ท้ายบทความไม่มีการระบุแหล่งอ้างอิงหรือเอกสารวิชาการที่มา',
+      purpose: 'ตัวเนื้อหาบทความเน้นอธิบายความรู้พื้นฐานว่าฮาร์ดดิสก์คืออะไรและทำงานอย่างไร จึงตอบ "เกี่ยวกับการศึกษา"'
+    })]
   ];
   defaults.forEach((r) => sheet.appendRow(r));
 }

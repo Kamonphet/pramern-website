@@ -177,6 +177,25 @@ const DEFAULT_QUESTIONS = [
 ];
 
 /**
+ * กรอง URL ให้รองรับเฉพาะโปรโตคอล http:// และ https:// (ป้องกัน javascript: XSS)
+ */
+function sanitizeHttpUrl(rawUrl) {
+  const clean = (rawUrl || '').trim();
+  if (!clean) return '';
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean);
+  const candidate = hasScheme ? clean : `https://${clean}`;
+  try {
+    const u = new URL(candidate);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+      return '';
+    }
+    return u.href;
+  } catch (_) {
+    return '';
+  }
+}
+
+/**
  * แยกองค์ประกอบ URL เพื่อนำมาแสดงผลไฮไลต์นามสกุลโดเมนในแถบเบราว์เซอร์จำลอง
  */
 function parseUrlParts(rawUrl) {
@@ -190,9 +209,18 @@ function parseUrlParts(rawUrl) {
       path: ''
     };
   }
-  const withProto = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+  const safeUrl = sanitizeHttpUrl(clean);
+  if (!safeUrl) {
+    return {
+      fullUrl: '',
+      protocol: 'https://',
+      hostBeforeTld: clean,
+      tld: '',
+      path: ''
+    };
+  }
   try {
-    const u = new URL(withProto);
+    const u = new URL(safeUrl);
     const host = u.hostname;
     const multiPartTlds = ['.ac.th', '.go.th', '.or.th', '.co.th', '.in.th', '.mi.th', '.net.th', '.edu.au', '.co.uk'];
     let matchedTld = '';
@@ -215,7 +243,7 @@ function parseUrlParts(rawUrl) {
     if (decodedPath === '/') decodedPath = '';
 
     return {
-      fullUrl: withProto,
+      fullUrl: safeUrl,
       protocol: `${u.protocol}//`,
       hostBeforeTld,
       tld: matchedTld,
@@ -223,7 +251,7 @@ function parseUrlParts(rawUrl) {
     };
   } catch (_) {
     return {
-      fullUrl: withProto,
+      fullUrl: '',
       protocol: 'https://',
       hostBeforeTld: clean,
       tld: '',
@@ -281,5 +309,6 @@ function getCriterionExplanation(question, criterionKey) {
 }
 
 window.DEFAULT_QUESTIONS = DEFAULT_QUESTIONS;
+window.sanitizeHttpUrl = sanitizeHttpUrl;
 window.parseUrlParts = parseUrlParts;
 window.getCriterionExplanation = getCriterionExplanation;
